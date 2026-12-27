@@ -12,39 +12,34 @@
 
 Original editor PNGs, official chain icons, generated WAH illustrations with visible commercial marks, the official PDF manual, complete firmware BINs, user NAM/CLO/IR libraries, private backups, logs, SDKs and original application binaries are not part of this repository. The two included native binaries are documented source-built dependencies, not binaries extracted from the official editor.
 
-## Optional local artwork
+## Rig UI: use the installed Valeton GP-200 editor
 
-The loader expects Data/OfficialImages/effects_bg/{module}/{resource-name}.png, and chain icons in Data/OfficialImages/Background/chain_icon_{module}_{state}.png, relative to the published executable. Keep catalog resource names exactly. Large images use 1148×580 RGBA PNG with transparent background; chain icons use 180×180 RGBA. Restart the editor after replacing artwork.
+The inherited project-generated illustrations are not packaged or used as a
+fallback on this branch. For original model art and chain icons, open
+Settings → Application → Valeton artwork → Choose GP-200 editor folder…
+and select the installed official editor's directory. The resolver recognizes:
 
-Users may supply local assets for which they have the appropriate rights. Keep third-party assets out of the public repository and release ZIP. A copy from an installed program is not itself a redistribution license. This repository does not automatically extract files from the official editor.
-
-The included artwork was selected from project-generated proposals by matching the current editor's filenames and the recorded modified dates/hashes. Upstream originals and backup folders were not copied. New public artwork should be original and unbranded; add its provenance here when adding it.
-
-## Rig UI branch: user-selected artwork only
-
-For this branch, the inherited generated artwork remains in Git history but is
-**not packaged or used as a fallback**. Settings → Application → Valeton artwork
-selects a separate local directory with `effects_bg/<MODULE>/<ResourceName>.png`
-and/or `Background/chain_icon_<MODULE>_<state>.png`. Select original assets you
-are authorized to use locally. The program does not claim to verify provenance
-or automatically extract artwork. The preference stores the directory path
-under local application data, not in the repository. Do not commit Valeton PNGs.
-With no selected image, the chain uses plain labels and the effect controls
-remain available. The built-in project-generated images are not loaded.
-
-### Import category icons from the manual (optional)
-
-The cover of the official English firmware V1.8.0 GP-200 manual contains all 11
-category icons. The effect list is text; this importer does not supply
-model-specific illustrations. Obtain the PDF from Valeton's website and run:
-
-```powershell
-py -m pip install PyMuPDF Pillow
-py scripts/import-manual-icons.py
+```
+<installed GP-200 editor>/
+  Resource/
+    GP-200/
+      effects_bg/<MODULE>/<ResourceName>.png
+      Background/chain_icon_<MODULE>_<state>.png
 ```
 
-Choose the local 80-page PDF, then set Settings → Application → Valeton artwork
-to the printed path. The default is `%LOCALAPPDATA%\GP200 Replica\LocalArtwork`.
-The script uses the existing four state filenames for each category, does not
-bundle or download Valeton images, and refuses to overwrite existing icons unless
-`--force` is specified. Only use artwork you are authorized to use locally.
+The Resource folder, GP-200 folder, or an existing separate artwork folder may
+also be selected. The resolved local path is saved under application preferences.
+The app reads the PNGs directly in the existing rig UI and does not copy, extract,
+download, bundle, or redistribute them. No PDF, ZIP, or Python is needed. A
+missing model can fall back to its original chain icon; if neither is available,
+the controls and plain labels remain usable.
+
+The user-supplied Resource.zip was inspected to verify this directory layout:
+319 model PNGs and 44 chain-state PNGs; all 322 records from algorithm.xml in the
+current catalog match model filenames (some records share an image). Newer or
+custom capture models may not have artwork in a particular installation.
+
+Use artwork you are authorized to use locally. Keep Valeton files out of the
+public repository and release package; an installed copy is not itself a
+redistribution license. The original application interface backgrounds, fonts,
+and other resources are not used to recreate its UI.

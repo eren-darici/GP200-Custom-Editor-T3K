@@ -17,14 +17,19 @@ internal static class ArtworkPreferences
         string leaf=Path.GetFileName(root);
         if(leaf.Equals("effects_bg",StringComparison.OrdinalIgnoreCase)||leaf.Equals("Background",StringComparison.OrdinalIgnoreCase))
             root=Path.GetDirectoryName(root)??root;
-        if(!HasFolders(root))
-        {
-            string nested=Path.Combine(root,"Data","OfficialImages");
-            string direct=Path.Combine(root,"OfficialImages");
-            if(HasFolders(nested))root=nested;
-            else if(HasFolders(direct))root=direct;
-            else throw new ArgumentException("Select the local artwork directory containing effects_bg or Background.");
-        }
+        // The installed Valeton GP-200 editor stores its original graphics in
+        // Resource/GP-200. Also accept the Resource or GP-200 folder itself.
+        // Read directly from that installation; never copy or bundle its assets.
+        string[] candidates=[
+            Path.Combine(root,"Resource","GP-200"),
+            Path.Combine(root,"GP-200"),
+            Path.Combine(root,"Resource"),
+            root,
+            Path.Combine(root,"Data","OfficialImages"),
+            Path.Combine(root,"OfficialImages")
+        ];
+        root=candidates.FirstOrDefault(HasArtwork)
+            ??throw new ArgumentException("Select the installed GP-200 editor folder (containing Resource\\GP-200), or its Resource / GP-200 artwork folder.");
         // The old distributed folder and the checkout's generated illustrations
         // are not official artwork. Select a separate local folder instead.
         string bundled=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"Data","OfficialImages"));
@@ -35,7 +40,13 @@ internal static class ArtworkPreferences
             throw new ArgumentException("This is the upstream project's generated artwork directory, not a separate local Valeton artwork source.");
         return root;
     }
-    static bool HasFolders(string root)=>Directory.Exists(Path.Combine(root,"effects_bg"))||Directory.Exists(Path.Combine(root,"Background"));
+    static bool HasArtwork(string root)
+    {
+        string models=Path.Combine(root,"effects_bg"),chain=Path.Combine(root,"Background");
+        return (Directory.Exists(models)&&Directory.EnumerateDirectories(models)
+                    .Any(module=>Directory.EnumerateFiles(module,"*.png").Any()))
+            || (Directory.Exists(chain)&&Directory.EnumerateFiles(chain,"chain_icon_*.png").Any());
+    }
     internal static void Save(string? selected)
     {
         string root=string.IsNullOrWhiteSpace(selected)?"":Normalize(selected);
