@@ -57,9 +57,9 @@ public sealed class PatchSettingsWindow:Window
         this.operatingState=operatingState;this.refreshOperatingState=refreshOperatingState;
         this.busy=busy;this.editStatus=editStatus;
 
-        this.read=read;this.edit=edit;this.catalog=catalog;Title=UiText.T($"Patch Setting · {BankService.Position(read().Index)} · {read().Name}");Width=830;Height=535;MinWidth=760;MinHeight=470;Background=EditorTheme.Brush("#171716");Foreground=Ink;
+        this.read=read;this.edit=edit;this.catalog=catalog;Title=UiText.T($"Patch Setting · {BankService.Position(read().Index)} · {read().Name}");Width=900;Height=560;MinWidth=760;MinHeight=500;Background=EditorTheme.Brush("#171716");Foreground=Ink;
 
-        var root=new DockPanel{Margin=new Thickness(12)};var title=Label(Title,17);title.Margin=new Thickness(0,0,0,10);DockPanel.SetDock(title,Dock.Top);root.Children.Add(title);
+        var root=new DockPanel{Margin=new Thickness(12)};var title=Label(Title,18);title.Margin=new Thickness(0,0,0,10);DockPanel.SetDock(title,Dock.Top);root.Children.Add(title);
 
         DockPanel.SetDock(status,Dock.Bottom);status.Margin=new Thickness(0,12,0,0);status.Text=UiText.T("Cambios directos al preset activo. Guardar en GP-200 conserva los cambios.");root.Children.Add(status);
 
@@ -102,37 +102,119 @@ public sealed class PatchSettingsWindow:Window
 
     void Render()=>content.Content=sections.SelectedIndex switch{0=>Controllers(),1=>Expressions(),2=>Quick(),_=>Loop()};
 
-    StackPanel Controllers()
+    static readonly Brush AssignmentAccent=EditorTheme.Brush("#C6A16B"),
+        AssignmentFill=EditorTheme.Brush("#44382A"),CardFill=EditorTheme.Brush("#222220"),
+        CardLine=EditorTheme.Brush("#44413A"),Quiet=EditorTheme.Brush("#A5A39D"),
+        ActiveState=EditorTheme.Brush("#91B29B");
 
+    static TextBlock CtrlText(string text,double size,Brush color,bool strong=false)=>new()
     {
+        Text=text,FontSize=size,Foreground=color,FontWeight=strong?FontWeights.SemiBold:FontWeights.Normal,
+        TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis,
+        VerticalAlignment=VerticalAlignment.Center
+    };
+
+    Button AssignmentButton(object body,bool selected,double height)=>new()
+    {
+        Content=body,Height=height,Margin=new Thickness(3),Padding=new Thickness(6,3,6,3),
+        HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch,
+        Background=selected?AssignmentFill:CardFill,BorderBrush=selected?AssignmentAccent:CardLine,Foreground=Ink
+    };
+
+    void AssignChange(Action<PresetDocument> action)
+    {
+        if(busy()){status.Text="Wait for the pending device edit to finish.";return;}
+        Change(action);
+    }
+
+    StackPanel Controllers()
+    {
+        var document=read();
+        var panel=new StackPanel();
+        var controls=document.Controls.OrderBy(c=>c.Slot).ToArray();
+        if(controls.Length==0)
+        {
+            controllerSignature=ControllerSignature();
+            panel.Children.Add(Label("No CTRL assignments available for this preset.",14));return panel;
+        }
+        if(!controls.Any(c=>c.Slot==controller))controller=controls[0].Slot;
         controllerSignature=ControllerSignature();
 
-        var panel=new StackPanel();var tabs=new WrapPanel();panel.Children.Add(tabs);
+        int CountAssigned(uint mask)=>document.Chain.Count(owner=>CtrlAssignmentView.IsAssigned(mask,owner));
 
-        foreach(var ctrl in read().Controls)
-
+        panel.Children.Add(new TextBlock{Text="Footswitch assignments",FontSize=17,FontWeight=FontWeights.SemiBold,
+            Foreground=Ink,Margin=new Thickness(3,0,0,5)});
+        var footswitches=new System.Windows.Controls.Primitives.UniformGrid{Columns=Math.Min(8,controls.Length),Margin=new Thickness(0,0,0,6)};
+        panel.Children.Add(footswitches);
+        foreach(var ctrl in controls)
         {
-
-            var b=new Button{Content=UiText.T($"CTRL {ctrl.Slot+1}"),Padding=new Thickness(7,4,7,4),Margin=new Thickness(0,0,4,8),Background=ctrl.Slot==controller?Brushes.Teal:Panel,Foreground=Ink};
-
-            b.Click+=(_,_)=>{controller=ctrl.Slot;Render();};tabs.Children.Add(b);
-
+            int count=CountAssigned(ctrl.Mask);
+            bool selected=ctrl.Slot==controller;
+            var face=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center};
+            face.Children.Add(new System.Windows.Shapes.Ellipse{Width=7,Height=7,Fill=selected?AssignmentAccent:count>0?ActiveState:CardLine,
+                HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,0,0,3)});
+            var name=CtrlText($"CTRL {ctrl.Slot+1}",12,selected?AssignmentAccent:Ink,true);name.TextAlignment=TextAlignment.Center;face.Children.Add(name);
+            var countText=CtrlText(count==1?"1 block":$"{count} blocks",10,Quiet);countText.TextAlignment=TextAlignment.Center;face.Children.Add(countText);
+            var button=AssignmentButton(face,selected,54);
+            button.ToolTip=$"Edit CTRL {ctrl.Slot+1} · {count} assigned";
+            System.Windows.Automation.AutomationProperties.SetName(button,$"CTRL {ctrl.Slot+1}, {count} blocks assigned"+(selected?", selected":""));
+            button.Click+=(_,_)=>{controller=ctrl.Slot;Render();};footswitches.Children.Add(button);
         }
 
-        var document=read();int ctrlSlot=controller;var assignment=document.Controls.First(c=>c.Slot==ctrlSlot);var blocks=new WrapPanel();panel.Children.Add(blocks);
+        var assignment=controls.First(c=>c.Slot==controller);byte ctrlSlot=assignment.Slot;
+        int assignedCount=CountAssigned(assignment.Mask);
+        var summary=new DockPanel{Margin=new Thickness(3,2,3,4)};
+        var clear=new Button{Content="Clear",IsEnabled=assignedCount>0,Padding=new Thickness(9,3,9,3),
+            Margin=new Thickness(8,0,0,0),ToolTip=$"Remove all block assignments from CTRL {ctrlSlot+1}"};
+        clear.Click+=(_,_)=>AssignChange(d=>d.SetCtrl(ctrlSlot,0));
+        DockPanel.SetDock(clear,Dock.Right);summary.Children.Add(clear);
+        var summaryText=CtrlText($"CTRL {ctrlSlot+1}  ·  {assignedCount} of {document.Chain.Length} assigned",13,Ink,true);
+        summary.Children.Add(summaryText);panel.Children.Add(summary);
+        panel.Children.Add(new TextBlock{Text="Click a block to assign or remove it. ON / BYPASS shows the current effect state.",FontSize=11,
+            TextWrapping=TextWrapping.Wrap,Foreground=Quiet,Margin=new Thickness(3,0,3,4)});
 
+        var blocks=new System.Windows.Controls.Primitives.UniformGrid{Columns=4};
+        panel.Children.Add(blocks);
         for(int visual=0;visual<document.Chain.Length;visual++)
-
         {
+            int owner=CtrlAssignmentView.OwnerAt(document,visual);
+            var effect=document.GetEffect(owner);
+            var algorithm=catalog.Find(owner,effect.Code);
+            string family=CtrlAssignmentView.FamilyLabel(catalog,document,owner);
+            bool assigned=CtrlAssignmentView.IsAssigned(assignment.Mask,owner);
+            bool enabled=effect.Enabled&&algorithm?.IsNone!=true;
 
-            int owner=CtrlAssignmentView.OwnerAt(document,visual);var check=new CheckBox{Content=CtrlAssignmentView.CardLabel(catalog,document,visual,owner),Tag=owner,IsChecked=CtrlAssignmentView.IsAssigned(assignment.Mask,owner),Foreground=Ink,FontSize=12,Width=112,Margin=new Thickness(4,8,4,8)};
+            var face=new Grid{Width=116};
+            face.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            face.RowDefinitions.Add(new(){Height=new GridLength(28)});
+            face.RowDefinitions.Add(new(){Height=GridLength.Auto});
 
-            check.Click+=(_,_)=>Change(d=>CtrlAssignmentView.SetAssigned(d,(byte)ctrlSlot,owner,check.IsChecked==true));blocks.Children.Add(check);
+            var heading=new DockPanel{LastChildFill=true};
+            var state=CtrlText(enabled?"ON":"BYPASS",9,enabled?ActiveState:Quiet,true);
+            state.Margin=new Thickness(4,0,0,0);DockPanel.SetDock(state,Dock.Right);heading.Children.Add(state);
+            heading.Children.Add(CtrlText($"{visual+1:00} · {family}",11,Ink,true));face.Children.Add(heading);
 
+            var modelLine=new DockPanel{Margin=new Thickness(0,3,0,2),LastChildFill=true};
+            var icon=EffectArtwork.Load(EffectArtwork.ChainPath(family,enabled,false),28);
+            if(icon!=null)
+            {
+                icon.Width=28;icon.Margin=new Thickness(0,0,5,0);icon.VerticalAlignment=VerticalAlignment.Center;
+                DockPanel.SetDock(icon,Dock.Left);modelLine.Children.Add(icon);
+            }
+            var model=CtrlText(algorithm?.Name??family,11,Ink);model.ToolTip=algorithm?.Name??family;modelLine.Children.Add(model);
+            Grid.SetRow(modelLine,1);face.Children.Add(modelLine);
+
+            var mark=CtrlText(assigned?"✓  Assigned":"+  Assign",11,assigned?AssignmentAccent:Quiet,true);
+            Grid.SetRow(mark,2);face.Children.Add(mark);
+
+            var button=AssignmentButton(face,assigned,74);
+            button.Tag=owner;
+            button.ToolTip=$"{family} · {algorithm?.Name??family} · {(enabled?"ON":"BYPASS")}\n{(assigned?"Remove from":"Assign to")} CTRL {ctrlSlot+1}";
+            System.Windows.Automation.AutomationProperties.SetName(button,$"{family}, {algorithm?.Name??family}, {(enabled?"on":"bypassed")}, {(assigned?"assigned":"not assigned")}");
+            button.Click+=(_,_)=>AssignChange(d=>CtrlAssignmentView.SetAssigned(d,ctrlSlot,owner,!assigned));
+            blocks.Children.Add(button);
         }
-
-        panel.Children.Add(Label(UiText.T("Las casillas eligen los bloques de la asignación CTRL; no son sus interruptores de activación.")));return panel;
-
+        return panel;
     }
 
     string ControllerSignature()
@@ -153,7 +235,7 @@ public sealed class PatchSettingsWindow:Window
 
         stateLabel=Label(UiText.T(""),12);panel.Children.Add(stateLabel);UpdateStateLabel(operatingState?.Invoke());
 
-        for(int i=0;i<2;i++){int tab=i;var b=new Button{Content=UiText.T($"EXP {i+1}"),Padding=new Thickness(14,4,14,4),Margin=new Thickness(0,0,6,6)};b.Click+=(_,_)=>{expression=tab;Render();};tabs.Children.Add(b);}
+        for(int i=0;i<2;i++){int tab=i;var b=new Button{Content=UiText.T($"EXP {i+1}"),Padding=new Thickness(14,4,14,4),Margin=new Thickness(0,0,6,6),Background=i==expression?AssignmentFill:CardFill,BorderBrush=i==expression?AssignmentAccent:CardLine};b.Click+=(_,_)=>{expression=tab;Render();};tabs.Children.Add(b);}
 
         foreach(int bank in expression==0?new[]{0,1}:new[]{2})
 
