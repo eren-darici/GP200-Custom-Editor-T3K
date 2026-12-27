@@ -457,10 +457,10 @@ public sealed partial class EditorWindow:Window
         if(catalog.IsMx42&&algorithm?.ParametersKnown!=true)identity.Children.Add(Text("Parameter metadata unavailable. Check Device profile or installed FX Lab.",11,FontWeights.Normal,Muted));
         if(algorithm?.IsNone==true)identity.Children.Add(Text("Choose a model to add this block.",11,FontWeights.Normal,Muted));
         header.Children.Add(identity);
-        Image? artwork=algorithm?.IsNone==true?ChainVisual(current.Document,selectedModule,90):algorithm!=null?EffectArtwork.Load(EffectArtwork.EffectPath(algorithm),110):null;
+        FrameworkElement? artwork=algorithm?.IsNone==true?ChainVisual(current.Document,selectedModule,90):algorithm!=null?EffectArtwork.Load(EffectArtwork.EffectPath(algorithm),110):null;
         if(artwork!=null)
         {
-            artwork.Width=112;artwork.Height=54;artwork.Stretch=Stretch.Uniform;artwork.HorizontalAlignment=HorizontalAlignment.Right;artwork.Margin=new Thickness(0);
+            artwork.Width=112;artwork.Height=54;if(artwork is Image image)image.Stretch=Stretch.Uniform;artwork.HorizontalAlignment=HorizontalAlignment.Right;artwork.Margin=new Thickness(0);
             artwork.ToolTip=algorithm?.Name;Grid.SetColumn(artwork,1);header.Children.Add(artwork);
         }
         p.Children.Add(header);
