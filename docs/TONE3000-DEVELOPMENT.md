@@ -25,6 +25,16 @@ Run artifacts/app/GP200_Custom_Editor/GP200 Replica.exe, keeping the whole folde
 
 The prototype stores access tokens only in memory, does not use secret API keys, and rejects OAuth callbacks with mismatched state. WebView2 maintains a local browser profile for its session cookies. A single model is downloaded using its authorized URL, without scraping or bulk ZIP retrieval.
 
+## My Library and Slot Manager
+
+The embedded workspace has three views: Catalog, My Library and Slot Manager.
+
+- My Library discovers prior individual downloads from the TONE3000 AppData directories using source.json. Identical copies of the same model/content are grouped without removing files. Search title, model, creator or type. Select a model and use it offline.
+- A valid converted CLO is listed when a SnapTone manifest links its source SHA-256 to a local TONE3000 NAM. Older conversions are included when their source hashes match, valid CLO checksums are required. CLO imports use the prepared file; no conversion is necessary.
+- Download / reuse model checks the local copy by tone ID, model ID and format first. Download fresh explicitly fetches the model again; IDs may remain unchanged when a remote file changes.
+- Slot Manager reads actual Native NAM, SnapTone AMP/DST and IR records, reports partial failures and lists locked NAM slots. Select a compatible slot for the already selected model. The right panel retains explicit write confirmation and a fresh slot check. No rename/delete or preset changes are added by this prototype. Inventory is cleared after a write, and must be refreshed after reconnecting.
+- My Library works offline and Slot Manager has no invented offline inventory. The original standalone import tools remain.
+
 ## Known gaps before public distribution
 
 - The first prototype's OAuth, NAM download and offline SnapTone conversion were tested by the user. The revised embedded layout, settings persistence, IR listing and inline slot-write UI still need Windows/hardware verification.

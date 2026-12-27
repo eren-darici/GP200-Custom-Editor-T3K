@@ -9,5 +9,8 @@
     <Compile Include="../../Editor/Source/Services/Tone3000Client.cs" Link="Tone3000Client.cs" />
     <Compile Include="../../Editor/Source/Model/A2LiteModel.cs" Link="A2LiteModel.cs" />
     <Compile Include="../../Editor/Source/Infrastructure/AppPaths.cs" Link="AppPaths.cs" />
+    <Compile Include="../../Editor/Source/Services/Tone3000LocalLibrary.cs" Link="Tone3000LocalLibrary.cs" />
+    <Compile Include="../../Editor/Source/Model/CloDocument.cs" Link="CloDocument.cs" />
+    <Content Include="../../Editor/Data/nam-a2-lite-config.json" Link="Data/nam-a2-lite-config.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

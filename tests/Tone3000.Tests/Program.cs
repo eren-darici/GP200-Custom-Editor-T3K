@@ -29,3 +29,50 @@ Reject(()=>new Tone3000OAuth("t3k_cs_secret",Tone3000OAuth.DefaultRedirect,kind)
 Reject(()=>new Tone3000OAuth("public","https://example.com/callback",kind),"non-loopback callback rejected");
 Assert(new Tone3000OAuth("public",Tone3000OAuth.DefaultRedirect,kind).State!=flow.State,"fresh state");
 Console.WriteLine("All TONE3000 offline OAuth tests passed.");
+
+
+// Offline local-library tests use disposable synthetic fixtures; no TONE3000 credentials
+// or actual GP-200 calls are involved.
+string sandbox=Path.Combine(Path.GetTempPath(),"T3K-library-tests-"+Guid.NewGuid().ToString("N"));
+string downloads=Path.Combine(sandbox,"downloads"),conversions=Path.Combine(sandbox,"conversions");
+Directory.CreateDirectory(downloads);Directory.CreateDirectory(conversions);
+try
+{
+    string Fixture(long toneId,long modelId,string format,byte[] bytes)
+    {
+        string folder=Path.Combine(downloads,toneId.ToString(),modelId.ToString(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
+        string path=Path.Combine(folder,format=="ir"?"test.wav":"test.nam");
+        File.WriteAllBytes(path,bytes);
+        File.WriteAllText(Path.Combine(folder,"source.json"),System.Text.Json.JsonSerializer.Serialize(new{provider="TONE3000",tone_id=toneId,model_id=modelId,Title="Test tone",Creator="test",Name="Test model",Format=format}));
+        return path;
+    }
+    byte[] nam=Encoding.UTF8.GetBytes("{\"architecture\":\"WaveNet\",\"sample_rate\":44100}");
+    string original=Fixture(1,1,"nam",nam);
+    _=Fixture(1,1,"nam",nam);
+    byte[] wav=new byte[46];"RIFF"u8.CopyTo(wav);System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(4),38);
+    "WAVEfmt "u8.CopyTo(wav.AsSpan(8));System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(16),16);
+    System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(20),1);System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(22),1);
+    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(24),44100);System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(28),88200);
+    System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(32),2);System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(34),16);
+    "data"u8.CopyTo(wav.AsSpan(36));System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(40),2);
+    _=Fixture(2,2,"ir",wav);_=Fixture(3,3,"ir",Encoding.UTF8.GetBytes("bad file"));
+    byte[] clo=new byte[0x2288];"VTSI"u8.CopyTo(clo);
+    void Put(int offset,uint value)=>System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(clo.AsSpan(offset),value);
+    Put(4,0x1288);Put(0x14,0x1200);Put(0x7c,128);Put(0x80,128);Put(0x84,1024);
+    System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(clo.AsSpan(8),CloDocument.Crc(clo.AsSpan(12,0x1288-12)));
+    string conversion=Path.Combine(conversions,"job");Directory.CreateDirectory(conversion);
+    File.WriteAllBytes(Path.Combine(conversion,"converted.clo"),clo);
+    File.WriteAllText(Path.Combine(conversion,"manifest.json"),System.Text.Json.JsonSerializer.Serialize(new{sourceSha256=Convert.ToHexString(SHA256.HashData(nam)),clo="converted.clo",cloSha256=Convert.ToHexString(SHA256.HashData(clo))}));
+    var snapshot=Tone3000LocalLibrary.Scan(downloads,conversions);
+    Assert(snapshot.Items.Count==3,"library lists NAM, IR and linked CLO; deduplicates repeated downloads");
+    Assert(snapshot.Skipped==1,"invalid IR skipped");
+    Assert(snapshot.Items.Single(x=>x.Format=="nam").NativeCompatible==false,"non-A2-Lite not labelled native");
+    Assert(Tone3000LocalLibrary.Open(snapshot.Items.Single(x=>x.Format=="clo")).Route=="Prepared SnapTone (CLO)","linked CLO can be reopened without conversion");
+    var item=snapshot.Items.Single(x=>x.Format=="ir");
+    Assert(Tone3000LocalLibrary.Open(item).Route=="User IR","offline IR route");
+    File.AppendAllText(item.FilePath,"modified");
+    bool altered=false;try{_=Tone3000LocalLibrary.Open(item);}catch(IOException){altered=true;}
+    Assert(altered,"changed library file rejected against snapshot hash");
+}
+finally{Directory.Delete(sandbox,true);}
+Console.WriteLine("All TONE3000 offline library tests passed.");
