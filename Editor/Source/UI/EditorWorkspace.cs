@@ -54,7 +54,7 @@ public sealed partial class EditorWindow
     }
     IEnumerable<LibraryEntry> VisibleEntries()
     {
-        var visible=entries.Where(e=>(librarySource.SelectedIndex==1?e.DeviceSlot.HasValue:!e.DeviceSlot.HasValue)&&(bankChoice.SelectedIndex<=0||(e.DeviceSlot??e.Document.Index)/4==bankChoice.SelectedIndex-1));
+        var visible=entries.Where(e=>(DemoMode.Enabled||!e.IsDemo)&&(librarySource.SelectedIndex==1?e.DeviceSlot.HasValue:!e.DeviceSlot.HasValue)&&(bankChoice.SelectedIndex<=0||(e.DeviceSlot??e.Document.Index)/4==bankChoice.SelectedIndex-1));
         return librarySource.SelectedIndex==1?visible.OrderBy(e=>e.DeviceSlot):visible;
     }
     UIElement BuildWorkspaceSidebar()
@@ -113,6 +113,7 @@ public sealed partial class EditorWindow
     async Task ReloadWorkspace()
     {
         if(liveBusy||livePump||loadingLibrary)return;
+        if(DemoMode.Enabled){RefreshLibrary();Render();status.Text="Demo library refreshed; no hardware was queried.";return;}
         if(live==null){await ToggleLive();return;}
         try{await LoadDeviceLibrary(true);}catch(Exception e){status.Text=e.Message;}
     }

@@ -137,6 +137,12 @@ public sealed class PresetDocument
         if(tempo is <40 or >250)throw new ArgumentOutOfRangeException(nameof(tempo));
         SetU16(Find(2,92).Offset+6,tempo);
     }
+    internal void SetLocalIndex(int index)
+    {
+        if(index is <0 or >255)throw new ArgumentOutOfRangeException(nameof(index));
+        SetU16(Find(2,92).Offset+4,(ushort)index);
+        SetU16(Find(8,20).Offset+4,(ushort)index);
+    }
     public void SetGeneral(string name,int volume,int tempo)
     {
         // UI policy: printable ASCII; do not claim recovered Unicode equivalence.

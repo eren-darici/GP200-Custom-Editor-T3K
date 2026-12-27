@@ -378,6 +378,12 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         try{await action();}catch(OperationCanceledException){status.Text="Cancelled.";}catch(Exception error){status.Text=error.Message;if(action==(Func<Task>)UploadAsync){ClearSlots();InvalidateInventory();}}
         finally{busy=false;if(!disposed){UpdateButtons();BusyChanged?.Invoke();}}
     }
+    internal void DemoModeChanged()
+    {
+        ClearSlots();slotInventory=[];inventoryTable.ItemsSource=null;
+        inventoryStatus.Text=DemoMode.Enabled?"Demo Mode — real GP-200 slots are unavailable.":"Connect GP-200 to read its slot inventory.";
+        UpdateButtons();
+    }
     void UpdateButtons()
     {
         browse.IsEnabled=settings.IsEnabled=kind.IsEnabled=models.IsEnabled=!busy;
@@ -385,12 +391,13 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         download.IsEnabled=freshDownload.IsEnabled=!busy&&tone!=null&&models.SelectedItem is Tone3000Model;
         catalogTab.IsEnabled=libraryTab.IsEnabled=slotTab.IsEnabled=libraryRefresh.IsEnabled=inventoryRefresh.IsEnabled=librarySearch.IsEnabled=libraryTable.IsEnabled=inventoryTable.IsEnabled=!busy;
         libraryUse.IsEnabled=!busy&&libraryTable.SelectedItem is Tone3000LibraryItem;
-        inventoryUse.IsEnabled=!busy&&CanUseInventory();
+        inventoryUse.IsEnabled=!DemoMode.Enabled&&!busy&&CanUseInventory();
+        inventoryRefresh.IsEnabled=!DemoMode.Enabled&&!busy;
         route.IsEnabled=name.IsEnabled=!busy&&downloaded!=null;
-        readSlots.IsEnabled=!busy&&downloaded!=null&&Route!=null;
+        readSlots.IsEnabled=!DemoMode.Enabled&&!busy&&downloaded!=null&&Route!=null;
         slots.IsEnabled=!busy&&slots.Items.Count>0;
-        confirm.IsEnabled=!busy&&slots.SelectedItem!=null;
-        upload.IsEnabled=!busy&&downloaded!=null&&slots.SelectedItem!=null&&confirm.IsChecked==true;
+        confirm.IsEnabled=!DemoMode.Enabled&&!busy&&slots.SelectedItem!=null;
+        upload.IsEnabled=!DemoMode.Enabled&&!busy&&downloaded!=null&&slots.SelectedItem!=null&&confirm.IsChecked==true;
         convert.IsEnabled=!busy&&downloaded!=null&&Route=="SnapTone"&&Path.GetExtension(downloaded.Path)!=".clo";
     }
     public void Dispose()

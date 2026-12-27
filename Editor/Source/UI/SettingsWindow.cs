@@ -20,18 +20,21 @@ public sealed partial class SettingsWindow:Window
         Title=UiText.T("GP200 · Ajustes, EQ, footswitch y ritmos");Width=940;Height=680;MinWidth=820;MinHeight=550;Background=new SolidColorBrush(Color.FromRgb(16,21,28));Foreground=Brushes.WhiteSmoke;
         tabs.Background=Background;tabs.Foreground=Foreground;
         var layout=new DockPanel();DockPanel.SetDock(read,Dock.Top);layout.Children.Add(read);DockPanel.SetDock(status,Dock.Bottom);layout.Children.Add(status);layout.Children.Add(tabs);Content=layout;
-        AddProfileAndLanguageTabs();
+        AddProfileAndLanguageTabs();tabs.SelectedIndex=0;
         read.Click+=async(_,_)=>await Work(async()=>{await ReadSettings();Render();return UiText.T("Estado leído; los cambios se envían al aplicar cada control.");});
         if(openTone3000)tabs.SelectedItem=tabs.Items.OfType<TabItem>().FirstOrDefault(t=>Equals(t.Header,UiText.T("TONE3000")));
-        else Loaded+=async(_,_)=>await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});
-        Activated+=async(_,_)=>{if(state!=null&&!busy)await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});};
+        else Loaded+=async(_,_)=>{if(!DemoMode.Enabled&&ReadOnlyMidi.IsDeviceAvailable())await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});};
+        read.IsEnabled=!DemoMode.Enabled;
+        if(DemoMode.Enabled)status.Text="Demo Mode is active. Hardware settings are unavailable.";
+        Activated+=async(_,_)=>{if(state!=null&&!busy&&!DemoMode.Enabled)await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});};
         Closing+=(_,e)=>{if(busy){e.Cancel=true;status.Text=UiText.T("Espera a que termine la lectura o verificación en curso.");}};
     }
     async Task Work(Func<Task<string>> action)
     {
+        if(DemoMode.Enabled){status.Text="Demo Mode: hardware settings are unavailable.";return;}
         if(busy)return;busy=true;read.IsEnabled=false;tabs.IsEnabled=false;status.Text=UiText.T("Comunicando con GP-200…");
         try{status.Text=UiText.T(await action());}catch(Exception ex){status.Text=ex.Message;state=null;tabs.Items.Clear();AddProfileAndLanguageTabs();}
-        finally{busy=false;read.IsEnabled=true;tabs.IsEnabled=true;}
+        finally{busy=false;read.IsEnabled=!DemoMode.Enabled;tabs.IsEnabled=true;}
     }
     Task Apply(DeviceSettingChange change)=>Work(async()=>{state=await DeviceSettings.ApplyAsync(change);Render();return UiText.T("Verificado: ")+change.Description;});
     StackPanel Tab(string title)
@@ -75,6 +78,18 @@ public sealed partial class SettingsWindow:Window
     }
     void AddProfileAndLanguageTabs()
     {
+        var application=Tab("Application");
+        Heading(application,"Demo Mode");
+        var demo=new CheckBox{Content="Enable Demo Mode",IsChecked=DemoMode.Enabled,Style=(Style)FindResource("ChainToggle"),FontSize=15,Margin=new Thickness(0,10,0,12)};
+        application.Children.Add(demo);
+        application.Children.Add(new TextBlock{Text="Open example rigs without a GP-200. Real MIDI communication is blocked; local edits, TONE3000 browsing and offline conversion are available. The editor updates when Settings closes.",Foreground=Brushes.LightGray,TextWrapping=TextWrapping.Wrap});
+        demo.Click+=(_,_)=>{
+            try{
+                DemoMode.Set(demo.IsChecked==true);read.IsEnabled=!DemoMode.Enabled;
+                status.Text=DemoMode.Enabled?"Demo Mode enabled — close Settings to open example rigs.":"Demo Mode disabled — close Settings to return to the normal editor.";
+                if(DemoMode.Enabled&&state!=null){state=null;tabs.Items.Clear();AddProfileAndLanguageTabs();tabs.SelectedIndex=0;}
+            }catch(Exception error){demo.IsChecked=DemoMode.Enabled;status.Text=error.Message;}
+        };
         Tab("TONE3000").Children.Add(new Tone3000SettingsPanel());
         var profile=Tab("Device profile");profile.Children.Add(new DeviceProfilePanel());
         var ports=Tab("MIDI ports");ports.Children.Add(new MidiPortsPanel());

@@ -22,3 +22,21 @@ The existing A/B routing ribbon stays intact for phase 1. Horizontal scrolling i
 6. When hardware is available, verify live connection, scenes, A/B routing, and explicit save.
 
 Phase 2 ideas: larger category-specific pedal visuals, a focused performance view, streamlined model browsing, and a cohesive visual theme. No clone of another vendor's interface.
+
+## Demo Mode (no pedal required)
+
+Open **Settings → Application → Enable Demo Mode**, then close Settings.
+The setting persists. Four editable stock example rigs are generated from the
+bundled empty PRST and catalog. No factory preset or hardware inventory is
+claimed. The sample edits are in-memory; Save applies to the current session,
+and Save As / Export writes a user-chosen local file. Switching Demo Mode off
+hides sample rigs without removing them from the session.
+
+Demo Mode blocks real MIDI reads, writes and scene CCs, including automatic
+connection. TONE3000 browsing, downloads and offline SnapTone conversion remain
+available. Real slot inventory and upload are disabled; no audio simulation.
+
+Manual Windows checks: turn on with USB disconnected; confirm four rigs appear,
+switch rigs, edit knobs, bypass and drag blocks, undo/redo, save/export, check
+the demo badge, switch off and on again, restart, and check TONE3000 offline.
+The normal hardware connection behavior resumes only with Demo Mode off.

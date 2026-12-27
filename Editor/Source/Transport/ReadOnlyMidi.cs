@@ -47,6 +47,7 @@ public static class ReadOnlyMidi
 
     public static async Task<DeviceResponse> QueryAsync(ReadQuery query,int slot=0)
     {
+        DemoMode.RequireHardware();
         byte[] request=Protocol.ReadRequest(query,slot);
         await Gate.WaitAsync();try{return await Task.Run(()=>
         {
@@ -102,6 +103,7 @@ public static class ReadOnlyMidi
     }
     internal static async Task<DeviceResponse> ExchangeInternalAsync(byte command,IReadOnlyList<WireRecord> records,Func<IReadOnlyList<WireRecord>,bool>? match,int timeoutMs)
     {
+        DemoMode.RequireHardware();
         Mx42Policy.CheckWire(command,records);var frames=Protocol.Encode(command,records);await Gate.WaitAsync();
         bool integration=command==0x11&&records.Count==1&&records[0].Type==0x1009&&records[0].Value.Length>=32&&System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(records[0].Value)==0x584d&&System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(records[0].Value.AsSpan(4))==0x3145584d;
         try{return await Task.Run(()=>Query(ReadQuery.State,0,frames[0],match==null,frames,match,true,timeoutMs,integrationPacing:integration));}finally{Gate.Release();}
@@ -109,17 +111,20 @@ public static class ReadOnlyMidi
     static void Check(uint result,string operation){if(result!=0)throw new IOException(UiText.T($"{operation}: error MIDI {result}. Cierra el editor oficial y otras aplicaciones que usen GP-200."));}
     public static bool IsDeviceAvailable()
     {
+        if(DemoMode.Enabled)return false;
         try{_=FindInput();_=FindOutput();return true;}catch(IOException){return false;}
     }
     static readonly Lazy<AppPreferences> portPreferences=new(AppPreferences.Load);
     public static IReadOnlyList<(uint Id,string Name)> InputPorts()
     {
+        if(DemoMode.Enabled)return [];
         var devices=new List<(uint Id,string Name)>();
         for(uint i=0;i<midiInGetNumDevs();i++){Check(midiInGetDevCapsW((UIntPtr)i,out var caps,(uint)Marshal.SizeOf<InCaps>()),UiText.T("Enumerar entrada"));devices.Add((i,caps.Name));}
         return devices;
     }
     public static IReadOnlyList<(uint Id,string Name)> OutputPorts()
     {
+        if(DemoMode.Enabled)return [];
         var devices=new List<(uint Id,string Name)>();
         for(uint i=0;i<midiOutGetNumDevs();i++){Check(midiOutGetDevCapsW((UIntPtr)i,out var caps,(uint)Marshal.SizeOf<OutCaps>()),UiText.T("Enumerar salida"));devices.Add((i,caps.Name));}
         return devices;
@@ -128,11 +133,13 @@ public static class ReadOnlyMidi
     [DllImport(Library)]static extern uint midiOutShortMsg(IntPtr handle,uint message);
     internal static async Task SelectSceneAsync(int scene,int channel)
     {
+        DemoMode.RequireHardware();
         if(!Mx42SceneUsb.Universal||channel is <1 or >16||scene!=255&&scene is <0 or >7)throw new ArgumentOutOfRangeException();
         int value=scene==255?5:scene<4?scene+1:scene+2;
         await Gate.WaitAsync();
         try
         {
+            DemoMode.RequireHardware();
             Check(midiOutOpen(out var output,FindOutput(),UIntPtr.Zero,UIntPtr.Zero,0),"Open GP-200 MIDI");
             try{Check(midiOutShortMsg(output,(uint)((0xb0+channel-1)|(80<<8)|(value<<16))),"Scene CC80");}
             finally{Check(midiOutClose(output),"Close GP-200 MIDI");}
@@ -162,6 +169,7 @@ public static class ReadOnlyMidi
     }
     static DeviceResponse Query(ReadQuery query,int slot,byte[] request,bool edit=false,IReadOnlyList<byte[]>? fragments=null,Func<IReadOnlyList<WireRecord>,bool>? match=null,bool generic=false,int timeoutMs=3000,bool integrationPacing=false)
     {
+        DemoMode.RequireHardware();
         var received=new ConcurrentQueue<byte[]>();var callbackErrors=new ConcurrentQueue<string>();
         Callback callback=(handle,message,instance,parameter,time)=>
         {

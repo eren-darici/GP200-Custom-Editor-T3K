@@ -22,7 +22,7 @@ public sealed partial class EditorWindow
         var tools=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
         liveButton.Click+=async(_,_)=>await ToggleLive();tools.Children.Add(liveButton);
         tools.Children.Add(Button(UiText.T("Deshacer"),()=>History(false)));tools.Children.Add(Button(UiText.T("Rehacer"),()=>History(true)));
-        tools.Children.Add(Button("Load IR",()=>OpenDevicePanel(()=>new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));}))));
+        var irButton=Button("Load IR",()=>OpenDevicePanel(()=>new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));})));tools.Children.Add(irButton);
         tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new SnapToneImportWindow())));
         var toneButton=Button("TONE3000",()=>SwitchTone3000());tools.Children.Add(toneButton);
         nativeNamButton=Button("Load NAM",()=>{OpenDevicePanel(()=>new Mx42NamWindow());});nativeNamButton.Content="Load NAM";nativeNamButton.Visibility=catalog.IsMx42?Visibility.Visible:Visibility.Collapsed;tools.Children.Add(nativeNamButton);
@@ -103,13 +103,13 @@ public sealed partial class EditorWindow
             bool idle=toneWorkspace?.IsBusy!=true;
             toneButton.Content=toneWorkspaceActive?"Back to Editor":"TONE3000";
             foreach(Button action in tools.Children)
-                action.IsEnabled=!toneWorkspaceActive||(idle&&(action==toneButton||action==settingsButton));
+                action.IsEnabled=(!toneWorkspaceActive||(idle&&(action==toneButton||action==settingsButton)))&&(!DemoMode.Enabled||(action!=liveButton&&action!=irButton&&action!=nativeNamButton&&action!=fxLabButton));
             featureSwitches.IsEnabled=!toneWorkspaceActive;
         };
         toneWorkspace.BusyChanged+=()=>syncToneToolbar?.Invoke();
         Closing+=(_,e)=>{if(toneWorkspace.IsBusy){e.Cancel=true;status.Text="Wait for the TONE3000 operation to finish.";return;}};
         Closed+=(_,_)=>toneWorkspace.Dispose();
-        status.Foreground=Muted;status.FontSize=11;status.Margin=new Thickness(4,10,0,0);status.Text=UiText.T("Abre tus presets para explorar bloques, parámetros y asignaciones.");Grid.SetRow(status,2);root.Children.Add(status);UpdateModernConnection();return root;
+        status.Foreground=Muted;status.FontSize=11;status.Margin=new Thickness(4,10,0,0);status.Text=UiText.T("Abre tus presets para explorar bloques, parámetros y asignaciones.");Grid.SetRow(status,2);root.Children.Add(status);UpdateModernConnection();syncToneToolbar?.Invoke();return root;
     }
     void SwitchTone3000()
     {
@@ -136,7 +136,7 @@ public sealed partial class EditorWindow
         OpenDevicePanel(()=>new SettingsWindow(openTone3000:true));
         if(toneWorkspaceActive&&toneWorkspace!=null)_=toneWorkspace.ActivateAsync();
     }
-    void UpdateModernConnection(){connectionBadge.Text=(live!=null?"●  GP-200 USB":"○  GP-200 USB")+" · "+(catalog.IsMx42?"Custom":"Stock")+(catalog.IsMx42&&live!=null?" · live":"");connectionBadge.Foreground=live!=null?Accent:Muted;connectionBadge.ToolTip=catalog.ProfileStatus;if(nativeNamButton!=null){nativeNamButton.Content="Load NAM";nativeNamButton.Visibility=catalog.IsMx42?Visibility.Visible:Visibility.Collapsed;if(fxLabButton!=null)fxLabButton.Visibility=nativeNamButton.Visibility;}UpdateChainInteraction();}
+    void UpdateModernConnection(){if(DemoMode.Enabled){connectionBadge.Text="●  DEMO MODE · offline";connectionBadge.Foreground=Brush("#E7B76B");connectionBadge.ToolTip="Real MIDI communication disabled.";liveButton.IsEnabled=false;UpdateChainInteraction();return;}connectionBadge.Text=(live!=null?"●  GP-200 USB":"○  GP-200 USB")+" · "+(catalog.IsMx42?"Custom":"Stock")+(catalog.IsMx42&&live!=null?" · live":"");connectionBadge.Foreground=live!=null?Accent:Muted;connectionBadge.ToolTip=catalog.ProfileStatus;if(nativeNamButton!=null){nativeNamButton.Content="Load NAM";nativeNamButton.Visibility=catalog.IsMx42?Visibility.Visible:Visibility.Collapsed;if(fxLabButton!=null)fxLabButton.Visibility=nativeNamButton.Visibility;}UpdateChainInteraction();}
     void ResizeChain(double width)
     {
         foreach(var ribbon in chain.Children.OfType<ParallelChainRibbon>())ribbon.Resize(width);

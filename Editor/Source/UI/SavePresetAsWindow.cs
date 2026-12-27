@@ -26,6 +26,7 @@ public sealed partial class EditorWindow
 {
     async Task SaveDeviceAs()
     {
+        if(DemoMode.Enabled){Export();return;}
         if(liveBusy||livePump||loadingLibrary)return;
         if(live==null||current==null||current!=liveEntry){status.Text=UiText.Language=="es"?"Conecta primero la GP-200.":"Connect the GP-200 first.";return;}
         var source=current;

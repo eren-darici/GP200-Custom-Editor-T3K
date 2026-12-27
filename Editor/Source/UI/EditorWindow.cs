@@ -26,6 +26,7 @@ public sealed class LibraryEntry:System.ComponentModel.INotifyPropertyChanged
         if(LoopDraft.HasValue||PanDirty||ScenesDirty||DeviceSlot!=stored.Index||!PresetComparison.EquivalentFunctional(Document,stored,catalog))return false;
         Original=stored.ToBytes();EditingBaseline=stored.ToBytes();return true;
     }
+    public bool IsDemo {get;init;}
     public bool DeviceSnapshot {get;init;}
     public int? DeviceSlot {get;init;}
     public bool ScenesDirty {get;private set;}
@@ -92,7 +93,7 @@ public sealed partial class EditorWindow:Window
     public EditorWindow(string[] paths,bool autoConnect=true)
     {
         this.autoConnect=autoConnect;
-        Loaded+=async(_,_)=>{if(AppPreferences.ProfileSelectionRequired){status.Text=AppPreferences.LoadWarning??"Select device profile.";UiDialogs.Show(this,status.Text,"Device profile");}else await TryAutoConnect();};
+        Loaded+=async(_,_)=>{if(DemoMode.Enabled)return;if(AppPreferences.ProfileSelectionRequired){status.Text=AppPreferences.LoadWarning??"Select device profile.";UiDialogs.Show(this,status.Text,"Device profile");}else await TryAutoConnect();};
         Title=UiText.T("GP200 Replica · Editor local");Width=1380;Height=930;MinWidth=1080;MinHeight=760;
         Background=BackgroundBrush;Foreground=TextBrush;FontFamily=new FontFamily("Segoe UI");FontSize=14;
         Resources.Add(typeof(Button),ButtonStyle());
@@ -107,6 +108,7 @@ public sealed partial class EditorWindow:Window
         refreshTimer.Tick+=async(_,_)=>{if(live==null)await TryAutoConnect();else await PollDevice();UpdateModernConnection();await RefreshSceneToolbar();if(renderQueued&&!sliderGesture&&!liveBusy&&!livePump)Render();};refreshTimer.Start();Closed+=(_,_)=>refreshTimer.Stop();
         Closing+=(_,eventArgs)=>{if(liveBusy||loadingLibrary){eventArgs.Cancel=true;return;}if(entries.Any(e=>e.Dirty)&&UiDialogs.Show(this,UiText.T("Hay cambios locales sin exportar. ¿Cerrar?"),UiText.T("Cambios locales"),MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)eventArgs.Cancel=true;};
         foreach(string path in paths)Load(path);
+        if(DemoMode.Enabled){ApplyDemoMode();return;}
         RefreshLibrary();if(entries.Count>0){library.SelectedItem=entries[0];status.Text=UiText.T($"{entries.Count} presets abiertos. Los originales se conservan.");}else RenderEmpty();
     }
     static Brush Brush(string color)=>(Brush)new BrushConverter().ConvertFromString(color)!;
@@ -150,7 +152,7 @@ public sealed partial class EditorWindow:Window
         if(dialog.ShowDialog(this)!=true)return;
         var failures=new List<string>();
         foreach(string path in dialog.FileNames){try{Load(path);}catch(Exception e){failures.Add($"{Path.GetFileName(path)}: {e.Message}");}}
-        librarySource.SelectedIndex=0;RefreshLibrary();if(entries.Any(e=>!e.DeviceSlot.HasValue))library.SelectedItem=entries.Last(e=>!e.DeviceSlot.HasValue);
+        librarySource.SelectedIndex=0;RefreshLibrary();if(entries.Any(e=>!e.DeviceSlot.HasValue&&!e.IsDemo))library.SelectedItem=entries.Last(e=>!e.DeviceSlot.HasValue&&!e.IsDemo);
         status.Text=failures.Count==0?UiText.T($"{entries.Count} presets abiertos. Sin cambios en el equipo."):string.Join(" | ",failures);
     }
     void Load(string path)
@@ -175,11 +177,11 @@ public sealed partial class EditorWindow:Window
     }
     void OpenDevicePanel(Func<Window> create)
     {
-        if(liveBusy||livePump)throw new InvalidOperationException(UiText.T("Espera a que se confirme la edición pendiente."));
+        if(liveBusy||livePump||polling||sceneStatusPolling)throw new InvalidOperationException(UiText.T("Espera a que se confirme la edición pendiente."));
         live=null;liveEntry=null;liveButton.Content=UiText.T("Conectar · edición en vivo");Title=UiText.T("GP200 Replica · Editor local");
         bool patchRequested=false;
         bool previousPanelOpen=devicePanelOpen;
-        devicePanelOpen=true;try{var window=create();if(window is SettingsWindow settings){settings.PatchSettingsRequested+=()=>patchRequested=true;}if(window is SnapToneImportWindow snap)snap.CatalogRead+=catalog.UpdateSnapToneNames;window.Owner=this;window.ShowDialog();}finally{devicePanelOpen=previousPanelOpen;}Render();
+        devicePanelOpen=true;try{var window=create();if(window is SettingsWindow settings){settings.PatchSettingsRequested+=()=>patchRequested=true;}if(window is SnapToneImportWindow snap)snap.CatalogRead+=catalog.UpdateSnapToneNames;window.Owner=this;window.ShowDialog();}finally{devicePanelOpen=previousPanelOpen;}ApplyDemoMode();Render();
         if(patchRequested)_=OpenPatchAfterSettings();else if(autoConnect)_=TryAutoConnect();
     }
     internal static string MissingFx(LibraryEntry entry,Catalog catalog)
@@ -205,6 +207,11 @@ public sealed partial class EditorWindow:Window
     async Task SaveDevice(int? destination=null)
     {
         var entry=current;
+        if(DemoMode.Enabled){
+            if(entry?.IsDemo==true){entry.Original=entry.Document.ToBytes();RefreshLibrary();Render();status.Text="Demo preset saved for this session. Export to keep a PRST file.";}
+            else status.Text="Demo Mode: use Export to save local presets.";
+            return;
+        }
         if(liveBusy||livePump){status.Text=UiText.T("Espera a que termine la edición pendiente.");return;}
         if(live==null||entry==null||entry!=liveEntry){status.Text=UiText.T("Conecta primero la edición en vivo del preset activo. Para importar una copia local usa Importar.");return;}
         liveBusy=true;IsEnabled=false;
@@ -303,13 +310,13 @@ public sealed partial class EditorWindow:Window
         finally{updating=false;}
     }
     void SelectEntry(){if(updating)return;var selected=library.SelectedItem as LibraryEntry;if(selected==null)return;if(selected.DeviceSlot.HasValue)return;current=selected;Render();}
-    void RenderEmpty(){title.Text=UiText.T("Un espacio para tu sonido");subtitle.Text=UiText.T("Abre tus presets para explorar bloques, parámetros y asignaciones.");tabs.Items.Clear();chain.Children.Clear();RenderChainControls();}
+    void RenderEmpty(){title.Text=UiText.T("Un espacio para tu sonido");subtitle.Text=UiText.T("Abre tus presets para explorar bloques, parámetros y asignaciones.");tabs.Items.Clear();chain.Children.Clear();algorithmHost.Children.Clear();patchOverview.Children.Clear();presetSummary.Visibility=Visibility.Collapsed;metadataHost.Visibility=Visibility.Collapsed;RenderChainControls();}
     void Render()
     {
         if(chainGesture){renderQueued=true;return;}
-        if(current==null)return;renderQueued=false;
+        if(current==null)return;renderQueued=false;presetSummary.Visibility=Visibility.Visible;metadataHost.Visibility=Visibility.Visible;
         int tab=tabs.SelectedIndex;var doc=current.Document;title.Text=doc.Name+(current.Dirty?"  •":"");
-        subtitle.Text=UiText.T($"{(current==liveEntry&&live!=null?UiText.T("EN VIVO · "):"LOCAL · ")}{doc.Index/4+1:00}-{(char)('A'+doc.Index%4)}    ·    {doc.Tempo} BPM    ·    {Path.GetFileName(current.Path)}");
+        subtitle.Text=UiText.T($"{(current.IsDemo?"DEMO · ":current==liveEntry&&live!=null?UiText.T("EN VIVO · "):"LOCAL · ")}{doc.Index/4+1:00}-{(char)('A'+doc.Index%4)}    ·    {doc.Tempo} BPM    ·    {Path.GetFileName(current.Path)}");
         if(current==liveEntry&&live!=null&&MissingFx(current,catalog) is {Length:>0} slots)
             subtitle.Text+=UiText.Language=="es"?$"  ·  Falta FX Lab en {slots}":$"  ·  Missing FX Lab in {slots}";
         chain.Children.Clear();
@@ -662,12 +669,13 @@ public sealed partial class EditorWindow:Window
     }
     async Task TryAutoConnect()
     {
-        if(AppPreferences.ProfileSelectionRequired||!autoConnect||devicePanelOpen||live!=null||liveBusy||livePump||DateTime.UtcNow<nextConnect)return;
+        if(DemoMode.Enabled||AppPreferences.ProfileSelectionRequired||!autoConnect||devicePanelOpen||live!=null||liveBusy||livePump||DateTime.UtcNow<nextConnect)return;
         nextConnect=DateTime.UtcNow.AddSeconds(3);
         if(ReadOnlyMidi.IsDeviceAvailable())await ToggleLive(true);
     }
     async Task ToggleLive(bool automatic=false)
     {
+        if(DemoMode.Enabled){status.Text="Demo Mode is on. Disable it in Settings to connect.";return;}
         if(liveBusy)return;
         if(live!=null){autoConnect=false;DeviceSession.Current.Reset();live=null;liveEntry=null;liveButton.Content=UiText.T("Conectar · edición en vivo");Title=UiText.T("GP200 Replica · Editor local");status.Text=UiText.T("Edición en vivo desconectada. Los cambios del preset activo permanecen en la pedalera; no se han guardado en memoria.");return;}
         liveBusy=true;IsEnabled=false;status.Text=UiText.T("Conectando y leyendo el preset activo…");
