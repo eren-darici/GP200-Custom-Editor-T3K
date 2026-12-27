@@ -65,13 +65,12 @@ public sealed partial class EditorWindow
         librarySource.SelectionChanged+=(_,_)=>{if(!updating)RefreshLibrary();};bankChoice.SelectionChanged+=(_,_)=>RefreshLibrary();
         search.Margin=new Thickness(0,8,0,8);search.ToolTip=UiText.T("Buscar por nombre o posición");search.TextChanged+=(_,_)=>RefreshLibrary();top.Children.Add(search);
         var actions=new WrapPanel();
-        actions.Children.Add(Button(UiText.T("←"),()=>NavigatePreset(-1)));actions.Children.Add(Button(UiText.T("→"),()=>NavigatePreset(1)));
-        actions.Children.Add(Button(UiText.T("Guardar"),()=>_=SaveDevice()));actions.Children.Add(Button(UiText.Language=="es"?"Guardar como…":"Save As…",()=>_=SaveDeviceAs()));actions.Children.Add(Button(UiText.T("Importar…"),()=>_=ImportWorkspace()));
+        actions.Children.Add(Button(UiText.Language=="es"?"Guardar como…":"Save As…",()=>_=SaveDeviceAs()));actions.Children.Add(Button(UiText.T("Importar…"),()=>_=ImportWorkspace()));
         actions.Children.Add(Button(UiText.T("Exportar…"),Export));actions.Children.Add(Button(UiText.T("Recargar"),()=>_=ReloadWorkspace()));top.Children.Add(actions);
         actions.Children.Add(Button(UiText.T("Copiar"),()=>CopyWorkspacePreset(library.SelectedItem as LibraryEntry??current)));
         actions.Children.Add(Button(UiText.T("Pegar…"),()=>_=PasteWorkspacePreset(library.SelectedItem as LibraryEntry??current)));
         foreach(var action in actions.Children.OfType<Button>()){action.Padding=new Thickness(8,7,8,7);action.Margin=new Thickness(0,0,5,5);action.FontSize=11;}
-        metadataHost.Margin=new Thickness(12);DockPanel.SetDock(metadataHost,Dock.Bottom);panel.Children.Add(metadataHost);
+        metadataHost.Margin=new Thickness(8);var metadataExpander=new Expander{Header="Preset details",Foreground=TextBrush,Content=metadataHost,Margin=new Thickness(12,6,12,10),IsExpanded=false};DockPanel.SetDock(metadataExpander,Dock.Bottom);panel.Children.Add(metadataExpander);
         library.Background=PanelBrush;library.Foreground=TextBrush;library.BorderThickness=new Thickness(0);library.Padding=new Thickness(8);library.SelectionChanged+=(_,_)=>SelectEntry();
         var presetMenu=DarkContextMenu(this);var copy=new MenuItem{Header=UiText.T("Copiar preset")};var paste=new MenuItem{Header=UiText.T("Pegar preset aquí…")};var rename=new MenuItem{Header=UiText.T("Renombrar")};presetMenu.Items.Add(rename);presetMenu.Items.Add(new Separator());presetMenu.Items.Add(copy);presetMenu.Items.Add(paste);library.ContextMenu=presetMenu;
         library.PreviewMouseRightButtonDown+=(_,e)=>

@@ -314,7 +314,7 @@ public sealed partial class EditorWindow:Window
             subtitle.Text+=UiText.Language=="es"?$"  ·  Falta FX Lab en {slots}":$"  ·  Missing FX Lab in {slots}";
         chain.Children.Clear();
         double available=details.ActualWidth>0?details.ActualWidth:Width-410;
-        double blockWidth=Math.Max(66,(available-12*22-20)/11);
+        double blockWidth=Math.Max(84,(available-12*22-48)/11);
         int chainPosition=0;
         bool parallel=catalog.IsMx42&&ChainRouting.Enabled(doc.FxLoopMode);
         if(parallel)chain.Children.Add(BuildParallelChain(doc,available));
@@ -323,9 +323,11 @@ public sealed partial class EditorWindow:Window
             AddGap(chainPosition++);
             if(module>=11){chain.Children.Add(Text(UiText.T($"Módulo {module}")));continue;}
             var effect=doc.GetEffect(module);var algorithm=catalog.Find(module,effect.Code);
-            var text=new StackPanel();var icon=ChainVisual(doc,module,68);
-            if(icon!=null){icon.HorizontalAlignment=HorizontalAlignment.Stretch;icon.Width=blockWidth-6;icon.Margin=new Thickness(0);text.Children.Add(icon);}else text.Children.Add(Text(EffectLabel(doc,module),12,FontWeights.Bold,effect.Enabled?Accent:Muted));
-            var button=new Button{Content=text,Width=blockWidth,Height=82,Margin=new Thickness(0),Background=module==selectedModule?Brush("#1A4B4E"):Brush("#151E28"),Padding=new Thickness(2)};
+            var color=RigBlockColor(module);var text=new StackPanel();
+            text.Children.Add(new Border{Height=3,Background=effect.Enabled?color:Muted,CornerRadius=new CornerRadius(2),Margin=new Thickness(4,0,4,6)});
+            var icon=ChainVisual(doc,module,76);
+            if(icon!=null){icon.HorizontalAlignment=HorizontalAlignment.Stretch;icon.Width=blockWidth-10;icon.Margin=new Thickness(0);icon.Opacity=effect.Enabled?1:0.48;text.Children.Add(icon);}else text.Children.Add(Text(EffectLabel(doc,module),12,FontWeights.Bold,effect.Enabled?Accent:Muted));
+            var button=new Button{Content=text,Width=blockWidth,Height=102,Margin=new Thickness(0),Background=module==selectedModule?Brush("#493923"):Brush("#18222B"),Padding=new Thickness(2)};
             button.ToolTip=UiText.T($"{EffectLabel(doc,module)} · {algorithm?.Name}\nArrastra el bloque a otra posición.");
             button.AllowDrop=true;Point? dragStart=null;
             button.LostMouseCapture+=(_,_)=>dragStart=null;
@@ -341,13 +343,13 @@ public sealed partial class EditorWindow:Window
             int blockPosition=chainPosition-1;
             ConfigureChainDrop(button,args=>blockPosition+(args.GetPosition(button).X>button.ActualWidth/2?1:0));
             button.Click+=(_,_)=>{selectedModule=module;algorithmFilter="";Render();tabs.SelectedIndex=0;};
-            var block=new StackPanel{Tag=$"chain-module-{module}"};var bypass=new CheckBox{Style=(Style)Resources["ChainToggle"],Content=EffectLabel(doc,module),IsChecked=algorithm?.IsNone==true?false:effect.Enabled,IsEnabled=algorithm?.IsNone!=true,Foreground=TextBrush,Margin=new Thickness(5,2,0,5)};
+            var block=new StackPanel{Tag=$"chain-module-{module}",Width=blockWidth,VerticalAlignment=VerticalAlignment.Center};var bypass=new CheckBox{Style=(Style)Resources["ChainToggle"],Content=EffectLabel(doc,module),IsChecked=algorithm?.IsNone==true?false:effect.Enabled,IsEnabled=algorithm?.IsNone!=true,Foreground=TextBrush,Margin=new Thickness(5,2,0,5)};
             if(catalog.IsMx42&&ChainRouting.Enabled(doc.FxLoopMode)){string group=blockPosition<doc.RoutingRaw[0]?"IN":blockPosition<ChainRouting.Boundary(doc)?"A":blockPosition<doc.RoutingRaw[1]?"B":"OUT";block.Children.Add(Text(group,10,FontWeights.Bold,group=="A"?Accent:group=="B"?Brush("#BD9EFF"):Muted));}
             bypass.Click+=(_,_)=>Guard(()=>Edit(d=>{var e=d.GetEffect(module);d.SetEffect(module,bypass.IsChecked==true,e.Parameters);}));block.Children.Add(bypass);block.Children.Add(button);
             var modelText=new FrameworkElementFactory(typeof(TextBlock));
             modelText.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Name"));
             modelText.SetValue(TextBlock.TextWrappingProperty,TextWrapping.Wrap);
-            var choices=new ComboBox{Tag=$"chain-model-{module}",ItemsSource=catalog.ForEffect(module,effect.Code),ItemTemplate=new DataTemplate{VisualTree=modelText},SelectedValuePath=nameof(AlgorithmInfo.Code),SelectedValue=effect.Code,Width=blockWidth,MinHeight=43,Margin=new Thickness(0,5,0,0),ToolTip=algorithm?.Name};
+            var choices=new ComboBox{Tag=$"chain-model-{module}",ItemsSource=catalog.ForEffect(module,effect.Code),ItemTemplate=new DataTemplate{VisualTree=modelText},SelectedValuePath=nameof(AlgorithmInfo.Code),SelectedValue=effect.Code,Width=blockWidth,MinHeight=38,Margin=new Thickness(0,5,0,0),ToolTip=algorithm?.Name};
             choices.SelectionChanged+=(_,_)=>{if(ReferenceEquals(block.Parent,chain)&&choices.SelectedItem is AlgorithmInfo choice&&current!=null){selectedModule=module;algorithmFilter="";var editable=current==liveEntry&&desiredLive!=null?desiredLive:current.Document;if(editable.GetEffect(module).Code!=choice.Code)Guard(()=>Edit(d=>d.SetAlgorithm(module,choice)));if(!sliderGesture)Render();else renderQueued=true;}};block.Children.Add(choices);chain.Children.Add(block);
         }
         if(!parallel)AddGap(chainPosition);
@@ -365,6 +367,7 @@ public sealed partial class EditorWindow:Window
                 var split=new Border{Tag="chain-split",Width=18,Height=22,CornerRadius=new CornerRadius(5),Background=Brush("#137F77"),Cursor=System.Windows.Input.Cursors.SizeAll,Child=new TextBlock{Text="◆",Foreground=TextBrush,HorizontalAlignment=HorizontalAlignment.Center},ToolTip="Split A/B · drag between Send and Return"};Point start=default;
                 split.PreviewMouseLeftButtonDown+=(_,e)=>start=e.GetPosition(split);split.MouseMove+=(_,e)=>{if(e.LeftButton==System.Windows.Input.MouseButtonState.Pressed&&(e.GetPosition(split)-start).Length>5)StartChainDrag(split,new DataObject("GP200.Split",true));};gap.Children.Add(split);
             }
+            if(gap.Children.Count==0)gap.Children.Add(new Border{Height=2,Width=22,Background=Brush("#51606D"),CornerRadius=new CornerRadius(1),Margin=new Thickness(0,47,0,0)});
             ConfigureChainDrop(gap,_=>position);chain.Children.Add(gap);
         }
         UpdateModernConnection();
@@ -373,6 +376,12 @@ public sealed partial class EditorWindow:Window
         RenderWorkspacePanels();
         RenderChainControls();
     }
+    static Brush RigBlockColor(int module)=>Brush(module switch
+    {
+        0=>"#59C3AC",1=>"#9A85E8",2=>"#E3A05C",3=>"#D96C58",4=>"#DBBA71",
+        5=>"#6DB6DB",6=>"#A2C16D",7=>"#A58BDD",8=>"#6BB6DE",9=>"#67C1C2",
+        _=>"#B0B9C3"
+    });
     void AddTab(string title,UIElement content)=>tabs.Items.Add(new TabItem{Header=UiText.T(title),Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=content,Padding=new Thickness(16)}});
     StackPanel Section(string title,string description)
     {
@@ -449,8 +458,8 @@ public sealed partial class EditorWindow:Window
             artwork.Width=double.NaN;artwork.MaxWidth=330;artwork.Height=155;artwork.Stretch=Stretch.Uniform;artwork.HorizontalAlignment=HorizontalAlignment.Center;artwork.Margin=new Thickness(0,12,0,14);artwork.ToolTip=algorithm.Name;p.Children.Add(artwork);
         }
         int module=selectedModule;
-        var inputs=new TextBox[15];var visible=new System.Windows.Controls.Primitives.UniformGrid{Columns=3};
-        visible.SizeChanged+=(_,e)=>visible.Columns=e.NewSize.Width<240?1:e.NewSize.Width<360?2:3;
+        var inputs=new TextBox[15];var visible=new System.Windows.Controls.Primitives.UniformGrid{Columns=4};
+        visible.SizeChanged+=(_,e)=>visible.Columns=e.NewSize.Width<240?1:e.NewSize.Width<360?2:e.NewSize.Width<540?3:4;
         // Render in display order while indexing values and edits by physical word.
         foreach(int i in algorithm is {FamilyId:11,Parameters.Count:5} or {IsPeq:true} or {FamilyId:8,Ordinal:8,IsNone:false}
             ? algorithm.Parameters.Select(p=>p.Slot).Union(Enumerable.Range(0,15))

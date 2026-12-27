@@ -20,6 +20,7 @@ public sealed partial class EditorWindow
         var root=new Grid{Margin=new Thickness(16),Background=BackgroundBrush};root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new());root.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var header=new Grid();header.ColumnDefinitions.Add(new(){Width=GridLength.Auto});header.ColumnDefinitions.Add(new());header.ColumnDefinitions.Add(new(){Width=GridLength.Auto});var brand=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};brand.Children.Add(Text("GP-200",27,FontWeights.Bold));brand.Children.Add(connectionBadge);
         var tools=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
+        liveButton.Click+=async(_,_)=>await ToggleLive();tools.Children.Add(liveButton);
         tools.Children.Add(Button(UiText.T("Deshacer"),()=>History(false)));tools.Children.Add(Button(UiText.T("Rehacer"),()=>History(true)));
         tools.Children.Add(Button("Load IR",()=>OpenDevicePanel(()=>new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));}))));
         tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new SnapToneImportWindow())));
@@ -53,20 +54,48 @@ public sealed partial class EditorWindow
         tools.SizeChanged+=(_,_)=>FitHeader();
         brand.SizeChanged+=(_,_)=>FitHeader();
         var top=Card(header,14);top.Margin=new Thickness(0,0,0,12);root.Children.Add(top);
-        var body=new Grid();body.ColumnDefinitions.Add(new(){Width=new GridLength(4,GridUnitType.Star)});body.ColumnDefinitions.Add(new(){Width=new GridLength(12)});body.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=302});
-        details.RowDefinitions.Add(new());details.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        var workspace=new Grid();workspace.ColumnDefinitions.Add(new(){Width=new GridLength(2,GridUnitType.Star),MinWidth=300,MaxWidth=510});workspace.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=180});workspace.ColumnDefinitions.Add(new(){Width=new GridLength(210)});
-        // Keep the controls compact; distribute extra width to readable names.
+        // Rig is the primary workspace: the signal path spans the full editor.
+        // Existing editor controls are reparented once, not duplicated.
+        var body=new Grid();
+        details.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        details.RowDefinitions.Add(new());
+        var rigHeader=new Grid{Margin=new Thickness(4,0,4,14)};
+        rigHeader.ColumnDefinitions.Add(new());
+        rigHeader.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        var rigIdentity=new StackPanel();
+        title.FontSize=28;title.FontWeight=FontWeights.SemiBold;title.TextWrapping=TextWrapping.NoWrap;title.TextTrimming=TextTrimming.CharacterEllipsis;
+        subtitle.FontSize=11;subtitle.Foreground=Muted;subtitle.TextWrapping=TextWrapping.NoWrap;subtitle.TextTrimming=TextTrimming.CharacterEllipsis;subtitle.Margin=new Thickness(0,3,0,0);
+        rigIdentity.Children.Add(title);rigIdentity.Children.Add(subtitle);rigHeader.Children.Add(rigIdentity);
+        var rigActions=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+        rigActions.Children.Add(Button("‹",()=>NavigatePreset(-1)));rigActions.Children.Add(Button("›",()=>NavigatePreset(1)));
+        rigActions.Children.Add(Button(UiText.T("Guardar"),()=>_=SaveDevice()));
+        rigActions.Children.Add(Button("Patch Settings",OpenPatchSettings));
+        Grid.SetColumn(rigActions,1);rigHeader.Children.Add(rigActions);
+        var chainHost=new ScrollViewer{Content=chain,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
+        var chainContents=new StackPanel();chainContents.Children.Add(rigHeader);chainContents.Children.Add(chainOptions);
+        chainContents.Children.Add(new Border{Background=Brush("#111820"),BorderBrush=Brush("#303C47"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(6,10,6,8),Child=chainHost});
+        var chainCard=Card(chainContents,14);chainCard.Margin=new Thickness(0,0,0,12);details.Children.Add(chainCard);
+        chainHost.SizeChanged+=(_,e)=>ResizeChain(e.NewSize.Width);
+
+        var workspace=new Grid();
+        workspace.ColumnDefinitions.Add(new(){Width=new GridLength(252)});
+        workspace.ColumnDefinitions.Add(new(){Width=new GridLength(12)});
+        workspace.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=280});
+        workspace.ColumnDefinitions.Add(new(){Width=new GridLength(12)});
+        workspace.ColumnDefinitions.Add(new(){Width=new GridLength(272)});
+        var sidebar=Card(BuildWorkspaceSidebar(),0);workspace.Children.Add(sidebar);
         tabs.Background=PanelBrush;tabs.Foreground=TextBrush;tabs.BorderThickness=new Thickness(0);
         var presenter=new FrameworkElementFactory(typeof(ContentPresenter));presenter.SetBinding(ContentPresenter.ContentProperty,new System.Windows.Data.Binding("SelectedContent"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});tabs.Template=new ControlTemplate(typeof(TabControl)){VisualTree=presenter};
-        var effect=Card(tabs,0);effect.Margin=new Thickness(0,0,10,0);workspace.Children.Add(effect);
-        var algorithms=Card(algorithmHost,8);algorithms.Margin=new Thickness(0,0,10,0);Grid.SetColumn(algorithms,1);workspace.Children.Add(algorithms);
-        var presetColumn=new DockPanel();var currentInfo=new StackPanel();title.FontSize=17;title.FontWeight=FontWeights.SemiBold;title.TextWrapping=TextWrapping.Wrap;subtitle.FontSize=10;subtitle.Foreground=Muted;subtitle.TextWrapping=TextWrapping.Wrap;subtitle.Margin=new Thickness(0,5,0,10);currentInfo.Children.Add(title);currentInfo.Children.Add(subtitle);currentInfo.Children.Add(presetSummary);
-        var infoCard=Card(currentInfo,12);infoCard.Margin=new Thickness(0,0,0,10);DockPanel.SetDock(infoCard,Dock.Top);presetColumn.Children.Add(infoCard);
-        var patch=new StackPanel();var patchButton=Button("Patch Setting  ⚙",OpenPatchSettings);patchButton.Margin=new Thickness(0,0,0,12);patch.Children.Add(patchButton);patch.Children.Add(patchOverview);presetColumn.Children.Add(Card(patch,12));Grid.SetColumn(presetColumn,2);workspace.Children.Add(presetColumn);details.Children.Add(workspace);
-        var chainHost=new ScrollViewer{Content=chain,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};var chainContents=new StackPanel();chainContents.Children.Add(chainOptions);chainContents.Children.Add(chainHost);var chainCard=Card(chainContents,8);chainCard.Margin=new Thickness(0,12,0,0);Grid.SetRow(chainCard,1);details.Children.Add(chainCard);body.Children.Add(details);
-        chainHost.SizeChanged+=(_,e)=>ResizeChain(e.NewSize.Width);
-        var sidebar=Card(BuildWorkspaceSidebar(),0);Grid.SetColumn(sidebar,2);body.Children.Add(sidebar);Grid.SetRow(body,1);root.Children.Add(body);
+        var effect=Card(tabs,0);Grid.SetColumn(effect,2);workspace.Children.Add(effect);
+        var inspector=new TabControl{Background=PanelBrush,BorderThickness=new Thickness(0),Padding=new Thickness(0)};
+        var algorithmTab=new TabItem{Header="Models",MinWidth=0,Content=algorithmHost};
+        var patch=new StackPanel{Margin=new Thickness(12)};
+        patch.Children.Add(presetSummary);
+        patch.Children.Add(patchOverview);
+        var patchTab=new TabItem{Header="Patch",MinWidth=0,Content=new ScrollViewer{Content=patch,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};
+        inspector.Items.Add(algorithmTab);inspector.Items.Add(patchTab);
+        var inspectorCard=Card(inspector,6);Grid.SetColumn(inspectorCard,4);workspace.Children.Add(inspectorCard);
+        Grid.SetRow(workspace,1);details.Children.Add(workspace);body.Children.Add(details);Grid.SetRow(body,1);root.Children.Add(body);
         toneEditorBody=body;
         toneWorkspace=new Tone3000Workspace(OpenTone3000Settings,names=>catalog.UpdateSnapToneNames(names),names=>catalog.UpdateUserIrNames(names)){Visibility=Visibility.Collapsed};
         Grid.SetRow(toneWorkspace,1);root.Children.Add(toneWorkspace);
@@ -111,16 +140,17 @@ public sealed partial class EditorWindow
     void ResizeChain(double width)
     {
         foreach(var ribbon in chain.Children.OfType<ParallelChainRibbon>())ribbon.Resize(width);
-        double blockWidth=Math.Max(66,(width-12*22-4)/11);
+        double blockWidth=Math.Max(84,(width-12*22-4)/11);
         foreach(var block in chain.Children.OfType<StackPanel>())
         {
             if(!block.Children.OfType<ComboBox>().Any())continue;
+            block.Width=blockWidth;
             foreach(var selector in block.Children.OfType<ComboBox>())selector.Width=blockWidth;
             foreach(var button in block.Children.OfType<Button>())
             {
                 button.Width=blockWidth;
                 if(button.Content is StackPanel content)
-                    foreach(var icon in content.Children.OfType<Image>())icon.Width=blockWidth-6;
+                    foreach(var icon in content.Children.OfType<Image>())icon.Width=blockWidth-10;
             }
         }
     }
