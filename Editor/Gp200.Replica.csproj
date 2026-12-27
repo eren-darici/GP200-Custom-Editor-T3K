@@ -29,7 +29,7 @@
     <Content Include="Data\factory.gpdrums" CopyToOutputDirectory="PreserveNewest" />
 
     <Content Include="Converter\**\*" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="Data\OfficialImages\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Artwork is supplied locally through Settings. Do not publish generated images. -->
     <Content Include="Data\ui-es-extra.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\ui-en-extra.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data\fxlab-targets.json" CopyToOutputDirectory="PreserveNewest" />

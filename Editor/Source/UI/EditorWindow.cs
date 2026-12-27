@@ -467,8 +467,9 @@ public sealed partial class EditorWindow:Window
         var stage=new Grid{Margin=new Thickness(2,2,2,2)};
         var stageContent=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
         stage.Children.Add(stageContent);Grid.SetRow(stage,1);p.Children.Add(stage);
-        FrameworkElement? artwork=algorithm?.IsNone==true?ChainVisual(current.Document,module,160):
-            (FrameworkElement?) (algorithm!=null?EffectArtwork.Load(EffectArtwork.EffectPath(algorithm),260):null)??ChainVisual(current.Document,module,160);
+        FrameworkElement? artwork=algorithm?.IsNone==true?null:
+            (algorithm!=null?EffectArtwork.Load(EffectArtwork.EffectPath(algorithm),260):null)
+            ??EffectArtwork.Load(EffectArtwork.ChainPath(EffectIcon(current.Document,module),effect.Enabled,true),160);
         if(artwork!=null)
         {
             artwork.Width=340;artwork.Height=150;artwork.HorizontalAlignment=HorizontalAlignment.Center;

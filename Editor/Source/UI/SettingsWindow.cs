@@ -110,6 +110,27 @@ public sealed partial class SettingsWindow:Window
             try{EditorTheme.Save(theme);ShowTheme(theme);status.Text=appearanceNote.Text;}
             catch(Exception error){status.Text=error.Message;themes.SelectedItem=EditorTheme.Saved;}
         };
+        Heading(application,"Valeton artwork");
+        application.Children.Add(new TextBlock{Text="Use your own local Valeton PNG resources (effects_bg / Background). Project-generated illustrations are not used. Select artwork you have permission to use.",TextWrapping=TextWrapping.Wrap,Foreground=EditorTheme.Brush("#A5A39D")});
+        var artworkPath=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,6)};
+        application.Children.Add(artworkPath);
+        void ArtworkStatus()=>artworkPath.Text=ArtworkPreferences.Root.Length==0?"No artwork folder selected · text tiles only.":ArtworkPreferences.Root;
+        ArtworkStatus();
+        var artworkActions=new WrapPanel{Margin=new Thickness(0,0,0,4)};
+        var chooseArtwork=new Button{Content="Choose artwork folder…",HorizontalAlignment=HorizontalAlignment.Left};
+        var clearArtwork=new Button{Content="Clear folder",HorizontalAlignment=HorizontalAlignment.Left};
+        artworkActions.Children.Add(chooseArtwork);artworkActions.Children.Add(clearArtwork);application.Children.Add(artworkActions);
+        chooseArtwork.Click+=(_,_)=>{
+            var dialog=new Microsoft.Win32.OpenFolderDialog{Title="Choose local Valeton artwork folder",Multiselect=false};
+            if(ArtworkPreferences.Root.Length>0)dialog.InitialDirectory=ArtworkPreferences.Root;
+            if(dialog.ShowDialog(this)!=true)return;
+            try{ArtworkPreferences.Save(dialog.FolderName);EffectArtwork.ClearCache();ArtworkStatus();status.Text="Local artwork selected. Close Settings to refresh the rig.";}
+            catch(Exception error){status.Text=error.Message;}
+        };
+        clearArtwork.Click+=(_,_)=>{
+            try{ArtworkPreferences.Save(null);EffectArtwork.ClearCache();ArtworkStatus();status.Text="Artwork disabled. Close Settings to refresh the rig.";}
+            catch(Exception error){status.Text=error.Message;}
+        };
         Tab("TONE3000").Children.Add(new Tone3000SettingsPanel());
         var profile=Tab("Device profile");profile.Children.Add(new DeviceProfilePanel());
         var ports=Tab("MIDI ports");ports.Children.Add(new MidiPortsPanel());

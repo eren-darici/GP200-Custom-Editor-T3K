@@ -47,7 +47,8 @@ public sealed partial class EditorWindow
             model.Opacity=effect.Enabled?1:0.45;model.ToolTip=info.Name;return model;
         }
         return (FrameworkElement?)EffectArtwork.Load(EffectArtwork.ChainPath(EffectIcon(doc,slot),effect.Enabled,slot==selectedModule),height)
-            ??new TextBlock{Text=EffectLabel(doc,slot),FontSize=12,Foreground=effect.Enabled?Accent:Muted,HorizontalAlignment=HorizontalAlignment.Center};
+            ??EffectArtwork.Load(EffectArtwork.ChainPath(EffectIcon(doc,slot),effect.Enabled,false),height)
+            ??new TextBlock{Text=EffectLabel(doc,slot),FontSize=14,FontWeight=FontWeights.SemiBold,Foreground=effect.Enabled?Accent:Muted,HorizontalAlignment=HorizontalAlignment.Center,ToolTip="No local artwork for this model. Choose a Valeton artwork folder in Settings."};
     }
     string EffectIcon(PresetDocument doc,int slot)
     {

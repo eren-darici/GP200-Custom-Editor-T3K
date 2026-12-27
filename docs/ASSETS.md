@@ -19,3 +19,15 @@ The loader expects Data/OfficialImages/effects_bg/{module}/{resource-name}.png, 
 Users may supply local assets for which they have the appropriate rights. Keep third-party assets out of the public repository and release ZIP. A copy from an installed program is not itself a redistribution license. This repository does not automatically extract files from the official editor.
 
 The included artwork was selected from project-generated proposals by matching the current editor's filenames and the recorded modified dates/hashes. Upstream originals and backup folders were not copied. New public artwork should be original and unbranded; add its provenance here when adding it.
+
+## Rig UI branch: user-selected artwork only
+
+For this branch, the inherited generated artwork remains in Git history but is
+**not packaged or used as a fallback**. Settings → Application → Valeton artwork
+selects a separate local directory with `effects_bg/<MODULE>/<ResourceName>.png`
+and/or `Background/chain_icon_<MODULE>_<state>.png`. Select original assets you
+are authorized to use locally. The program does not claim to verify provenance
+or automatically extract artwork. The preference stores the directory path
+under local application data, not in the repository. Do not commit Valeton PNGs.
+With no selected image, the chain uses plain labels and the effect controls
+remain available. The built-in project-generated images are not loaded.

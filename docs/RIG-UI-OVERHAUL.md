@@ -57,3 +57,12 @@ Windows checks: demo and imported presets with 4, 8 and 15 parameters; minimize/
 - The signal path uses the actual model image when present, with the existing official chain bitmap/text fallback and bypass dimming. Image cache separates small and large decodes so the stage is not rendered from a tiny cached thumbnail.
 - Settings → Application → Appearance offers Graphite / Brass (existing), Pastel Sage, and Pastel Lavender. The saved choice persists in local app preferences; restart to apply it consistently to cached WPF controls. Embedded TONE3000 pages use TONE3000's own theme.
 - Check clean, high-gain, effect pedal, and unavailable/empty model imagery; at narrow widths or dense 15-parameter effects the stage image intentionally shrinks before parameter controls do.
+
+## Artwork provenance correction
+
+The earlier phase referred to the upstream folder named OfficialImages as
+Valeton artwork. Its contents are project-generated illustrations as documented
+in ASSETS.md, not official Valeton PNGs. This branch no longer packages or
+loads those illustrations. Select a separate local artwork directory through
+Settings → Application → Valeton artwork; missing artwork uses text-only
+tiles. No third-party files are added to Git or redistributed.
