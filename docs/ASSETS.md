@@ -31,3 +31,20 @@ or automatically extract artwork. The preference stores the directory path
 under local application data, not in the repository. Do not commit Valeton PNGs.
 With no selected image, the chain uses plain labels and the effect controls
 remain available. The built-in project-generated images are not loaded.
+
+### Import category icons from the manual (optional)
+
+The cover of the official English firmware V1.8.0 GP-200 manual contains all 11
+category icons. The effect list is text; this importer does not supply
+model-specific illustrations. Obtain the PDF from Valeton's website and run:
+
+```powershell
+py -m pip install PyMuPDF Pillow
+py scripts/import-manual-icons.py
+```
+
+Choose the local 80-page PDF, then set Settings → Application → Valeton artwork
+to the printed path. The default is `%LOCALAPPDATA%\GP200 Replica\LocalArtwork`.
+The script uses the existing four state filenames for each category, does not
+bundle or download Valeton images, and refuses to overwrite existing icons unless
+`--force` is specified. Only use artwork you are authorized to use locally.
