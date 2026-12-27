@@ -206,7 +206,7 @@ public sealed partial class EditorWindow
     internal static void StyleDialog(Window window)
     {
         window.Background=BackgroundBrush;window.Foreground=TextBrush;window.FontFamily=new FontFamily("Segoe UI");
-        var styles=(ResourceDictionary)XamlReader.Parse(ModernStyles);foreach(object key in styles.Keys)window.Resources[key]=styles[key];
+        var styles=(ResourceDictionary)XamlReader.Parse(EditorTheme.Apply(ModernStyles));foreach(object key in styles.Keys)window.Resources[key]=styles[key];
         if(window is not EditorWindow)CompactDialogStyles(window);
     }
     internal static ContextMenu DarkContextMenu(Window owner)

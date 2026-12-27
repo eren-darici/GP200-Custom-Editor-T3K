@@ -18,18 +18,18 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
     readonly ComboBox models=new();
     readonly TextBlock toneLabel=new(){Text="Select a tone in the catalog.",TextWrapping=TextWrapping.Wrap};
     readonly TextBlock fileLabel=new(){TextWrapping=TextWrapping.Wrap};
-    readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap,Foreground=Brushes.LightGray};
+    readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap,Foreground=EditorTheme.Brush("#A5A39D")};
     readonly Button browse=new(){Content="Browse TONE3000"},settings=new(){Content="API settings"},download=new(){Content="Download model"};
     readonly ComboBox route=new(),slots=new();
     readonly TextBox name=new(){MaxLength=16};
     readonly Button readSlots=new(){Content="Read GP-200 slots"},convert=new(){Content="Convert only (offline)"},upload=new(){Content="Load to GP-200"};
-    readonly CheckBox confirm=new(){Foreground=Brushes.WhiteSmoke};
+    readonly CheckBox confirm=new(){Foreground=EditorTheme.Brush("#EDECE8")};
     readonly Button catalogTab=new(){Content="Catalog"},libraryTab=new(){Content="My Library"},slotTab=new(){Content="Slot Manager"};
     readonly Button libraryRefresh=new(){Content="Refresh"},libraryUse=new(){Content="Use selected model"},freshDownload=new(){Content="Download fresh"};
     readonly Button inventoryRefresh=new(){Content="Read all GP-200 slots"},inventoryUse=new(){Content="Use selected slot"};
     readonly TextBox librarySearch=new(){MinWidth=170};
-    readonly TextBlock libraryStatus=new(){TextWrapping=TextWrapping.Wrap,Foreground=Brushes.LightGray};
-    readonly TextBlock inventoryStatus=new(){Text="Connect GP-200 to read its slot inventory.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.LightGray};
+    readonly TextBlock libraryStatus=new(){TextWrapping=TextWrapping.Wrap,Foreground=EditorTheme.Brush("#A5A39D")};
+    readonly TextBlock inventoryStatus=new(){Text="Connect GP-200 to read its slot inventory.",TextWrapping=TextWrapping.Wrap,Foreground=EditorTheme.Brush("#A5A39D")};
     readonly DataGrid libraryTable=MakeTable(),inventoryTable=MakeTable();
     Grid? catalogView,libraryView,inventoryView;
     string view="Catalog";
@@ -60,7 +60,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=440});
         ColumnDefinitions.Add(new(){Width=new GridLength(12)});
         ColumnDefinitions.Add(new(){Width=new GridLength(350)});
-        var browserHost=new Grid{Background=new SolidColorBrush(Color.FromRgb(34,34,32))};
+        var browserHost=new Grid{Background=EditorTheme.Brush("#222220")};
         browserHost.Children.Add(placeholder);browserHost.Children.Add(web);
         catalogView=browserHost;libraryView=BuildLibraryView();inventoryView=BuildInventoryView();
         var left=new DockPanel();
@@ -69,9 +69,9 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         var views=new Grid();views.Children.Add(catalogView);views.Children.Add(libraryView);views.Children.Add(inventoryView);left.Children.Add(views);Children.Add(left);
         ShowView("Catalog");
         var side=new StackPanel{Margin=new Thickness(16)};
-        var scroll=new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=new SolidColorBrush(Color.FromRgb(34,34,32))};SetColumn(scroll,2);Children.Add(scroll);
+        var scroll=new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=EditorTheme.Brush("#222220")};SetColumn(scroll,2);Children.Add(scroll);
         side.Children.Add(new TextBlock{Text="TONE3000",FontSize=23,FontWeight=FontWeights.SemiBold});
-        side.Children.Add(new TextBlock{Text="Community captures for GP-200",Foreground=Brushes.LightGray,Margin=new Thickness(0,2,0,12)});
+        side.Children.Add(new TextBlock{Text="Community captures for GP-200",Foreground=EditorTheme.Brush("#A5A39D"),Margin=new Thickness(0,2,0,12)});
         Label("Capture format");side.Children.Add(kind);
         var actions=new WrapPanel{Margin=new Thickness(0,8,0,12)};actions.Children.Add(browse);actions.Children.Add(settings);side.Children.Add(actions);
         side.Children.Add(new Separator());
@@ -82,7 +82,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         Label("Import route");side.Children.Add(route);
         Label("Slot name (16 ASCII characters)");side.Children.Add(name);
         Label("Destination slot");side.Children.Add(slots);side.Children.Add(readSlots);
-        confirm.Content=new TextBlock{Text="Confirm replacement of this global slot and its effect on referencing presets.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.WhiteSmoke};
+        confirm.Content=new TextBlock{Text="Confirm replacement of this global slot and its effect on referencing presets.",TextWrapping=TextWrapping.Wrap,Foreground=EditorTheme.Brush("#EDECE8")};
         confirm.Margin=new Thickness(0,8,0,8);side.Children.Add(confirm);
         side.Children.Add(upload);side.Children.Add(convert);side.Children.Add(status);
         foreach(var button in new[]{download,freshDownload,readSlots,upload,convert}){button.HorizontalAlignment=HorizontalAlignment.Stretch;button.Margin=new Thickness(0,6,0,0);}
@@ -111,22 +111,22 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         name.TextChanged+=(_,_)=>{confirm.IsChecked=false;UpdateButtons();};
         confirm.Checked+=(_,_)=>UpdateButtons();confirm.Unchecked+=(_,_)=>UpdateButtons();
         UpdateButtons();
-        void Label(string text)=>side.Children.Add(new TextBlock{Text=text,Foreground=Brushes.LightGray,Margin=new Thickness(0,9,0,4)});
+        void Label(string text)=>side.Children.Add(new TextBlock{Text=text,Foreground=EditorTheme.Brush("#A5A39D"),Margin=new Thickness(0,9,0,4)});
     }
     static DataGrid MakeTable()
     {
-        var dark=new SolidColorBrush(Color.FromRgb(34,34,32));var alternate=new SolidColorBrush(Color.FromRgb(42,41,38));
+        var dark=EditorTheme.Brush("#222220");var alternate=EditorTheme.Brush("#2A2926");
         var headerStyle=new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader));
-        headerStyle.Setters.Add(new Setter(Control.BackgroundProperty,alternate));headerStyle.Setters.Add(new Setter(Control.ForegroundProperty,Brushes.WhiteSmoke));headerStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(7)));
+        headerStyle.Setters.Add(new Setter(Control.BackgroundProperty,alternate));headerStyle.Setters.Add(new Setter(Control.ForegroundProperty,EditorTheme.Brush("#EDECE8")));headerStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(7)));
         return new DataGrid{AutoGenerateColumns=false,IsReadOnly=true,CanUserAddRows=false,CanUserDeleteRows=false,SelectionMode=DataGridSelectionMode.Single,
-            Background=dark,Foreground=Brushes.WhiteSmoke,RowBackground=dark,AlternatingRowBackground=alternate,
+            Background=dark,Foreground=EditorTheme.Brush("#EDECE8"),RowBackground=dark,AlternatingRowBackground=alternate,
             ColumnHeaderStyle=headerStyle,HeadersVisibility=DataGridHeadersVisibility.Column,GridLinesVisibility=DataGridGridLinesVisibility.Horizontal,HorizontalGridLinesBrush=alternate};
     }
     static void Column(DataGrid table,string label,string property,DataGridLength width)
         =>table.Columns.Add(new DataGridTextColumn{Header=label,Binding=new Binding(property),Width=width});
     Grid BuildLibraryView()
     {
-        var root=new Grid{Background=new SolidColorBrush(Color.FromRgb(34,34,32)),Margin=new Thickness(0)};
+        var root=new Grid{Background=EditorTheme.Brush("#222220"),Margin=new Thickness(0)};
         root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new());root.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var top=new StackPanel{Margin=new Thickness(12)};
         top.Children.Add(new TextBlock{Text="My Library",FontSize=22,FontWeight=FontWeights.SemiBold});
@@ -138,7 +138,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
     }
     Grid BuildInventoryView()
     {
-        var root=new Grid{Background=new SolidColorBrush(Color.FromRgb(34,34,32))};
+        var root=new Grid{Background=EditorTheme.Brush("#222220")};
         root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new());root.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var top=new StackPanel{Margin=new Thickness(12)};top.Children.Add(new TextBlock{Text="Slot Manager",FontSize=22,FontWeight=FontWeights.SemiBold});top.Children.Add(inventoryRefresh);top.Children.Add(inventoryStatus);root.Children.Add(top);
         Column(inventoryTable,"Bank","Bank",112);Column(inventoryTable,"Slot","Slot",78);Column(inventoryTable,"Name","Name",new DataGridLength(1,DataGridLengthUnitType.Star));Column(inventoryTable,"State","State",142);

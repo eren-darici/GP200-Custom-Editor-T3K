@@ -14,7 +14,7 @@ internal sealed class SceneToolbar:StackPanel
     internal int? Status {get;private set;}
     internal int? Slot {get;private set;}
     bool connected,busy,paused;
-    static readonly Brush selectedBackground=new SolidColorBrush(Color.FromRgb(78,64,45)),normalBackground=new SolidColorBrush(Color.FromRgb(46,45,42)),onForeground=new SolidColorBrush(Color.FromRgb(198,161,107));
+    static readonly Brush selectedBackground=EditorTheme.Brush("#494033"),normalBackground=EditorTheme.Brush("#2E2D2A"),onForeground=EditorTheme.Brush("#C6A16B");
     static string L(string en,string es)=>UiText.Language=="es"?es:en;
     internal SceneToolbar()
     {

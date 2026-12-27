@@ -24,7 +24,7 @@ internal sealed class ParallelChainRibbon:Canvas
     internal Func<bool> CanDrag {get;set;}=()=>true;
     internal Action<bool>? Gesture {get;set;}
     static readonly Brush Teal=Color("#B89B69"),Purple=Color("#8795AB"),Muted=Color("#A5A39D");
-    static Brush Color(string value)=>new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(value));
+    static Brush Color(string value)=>EditorTheme.Brush(value);
     internal Rect Area(int group)=>areas[group];
     internal Rect TileBounds(byte module){var tile=tiles[module];return new Rect(GetLeft(tile),GetTop(tile),tile.Width,tile.Height);}
     internal PresetDocument PreviewDocument=>preview??original;

@@ -9,19 +9,19 @@ public sealed class IrImportWindow:Window
     readonly Func<WireRecord,Task> send;
     readonly ComboBox target=new(){MinWidth=280};
     readonly TextBox name=new(){MaxLength=16,MinWidth=280};
-    readonly TextBlock file=new(){Foreground=Brushes.WhiteSmoke,Text=UiText.T("Ningún WAV seleccionado"),TextWrapping=TextWrapping.Wrap};
-    readonly TextBlock status=new(){Foreground=Brushes.WhiteSmoke,TextWrapping=TextWrapping.Wrap};
+    readonly TextBlock file=new(){Foreground=EditorTheme.Brush("#EDECE8"),Text=UiText.T("Ningún WAV seleccionado"),TextWrapping=TextWrapping.Wrap};
+    readonly TextBlock status=new(){Foreground=EditorTheme.Brush("#EDECE8"),TextWrapping=TextWrapping.Wrap};
     readonly StackPanel panel=new(){Margin=new Thickness(16)};
     readonly Button load=new(){Content=UiText.T("Load"),Padding=new Thickness(12,4,12,4)};
     string? path;bool busy;
     public IrImportWindow(Func<Task<IReadOnlyList<WireRecord>>> read,Func<WireRecord,Task> send,string? initialPath=null)
     {
         EditorWindow.StyleDialog(this);
-        this.read=read;this.send=send;Background=new SolidColorBrush(Color.FromRgb(16,21,28));panel.Background=Background;Title=UiText.T("Load IR");Width=590;Height=460;ResizeMode=ResizeMode.NoResize;Content=panel;
-        panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T("Load IR"),FontSize=18,Margin=new Thickness(0,0,0,18)});
-        panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T("Archivo WAV")});panel.Children.Add(file);var browse=new Button{Content=UiText.T("Seleccionar WAV…"),Padding=new Thickness(12,6,12,6),Margin=new Thickness(0,8,12,12)};browse.Click+=(_,_)=>ChooseFile();
+        this.read=read;this.send=send;Background=EditorTheme.Brush("#171716");panel.Background=Background;Title=UiText.T("Load IR");Width=590;Height=460;ResizeMode=ResizeMode.NoResize;Content=panel;
+        panel.Children.Add(new TextBlock{Foreground=EditorTheme.Brush("#EDECE8"),Text=UiText.T("Load IR"),FontSize=18,Margin=new Thickness(0,0,0,18)});
+        panel.Children.Add(new TextBlock{Foreground=EditorTheme.Brush("#EDECE8"),Text=UiText.T("Archivo WAV")});panel.Children.Add(file);var browse=new Button{Content=UiText.T("Seleccionar WAV…"),Padding=new Thickness(12,6,12,6),Margin=new Thickness(0,8,12,12)};browse.Click+=(_,_)=>ChooseFile();
         var fileActions=new WrapPanel();fileActions.Children.Add(browse);var manage=new Button{Content=UiText.T("Gestionar slots…"),Padding=new Thickness(12,6,12,6),Margin=new Thickness(0,8,0,12)};manage.Click+=async(_,_)=>{new IrWindow(read,send){Owner=this}.ShowDialog();await Refresh();};fileActions.Children.Add(manage);panel.Children.Add(fileActions);
-        panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T("IR NO.")});panel.Children.Add(target);panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T("IR Name · máximo 16 caracteres"),Margin=new Thickness(0,12,0,4)});panel.Children.Add(name);
+        panel.Children.Add(new TextBlock{Foreground=EditorTheme.Brush("#EDECE8"),Text=UiText.T("IR NO.")});panel.Children.Add(target);panel.Children.Add(new TextBlock{Foreground=EditorTheme.Brush("#EDECE8"),Text=UiText.T("IR Name · máximo 16 caracteres"),Margin=new Thickness(0,12,0,4)});panel.Children.Add(name);
         var buttons=new WrapPanel{Margin=new Thickness(0,18,0,12)};var cancel=new Button{Content=UiText.T("Cancelar"),Padding=new Thickness(10,4,10,4),Margin=new Thickness(0,0,12,0)};cancel.Click+=(_,_)=>Close();buttons.Children.Add(cancel);load.Click+=async(_,_)=>await Import();buttons.Children.Add(load);
         panel.Children.Add(buttons);panel.Children.Add(status);
         if(initialPath!=null){path=initialPath;file.Text=Path.GetFileName(path);name.Text=IrService.CanonicalName(new string(Path.GetFileNameWithoutExtension(path).Where(c=>c>=32&&c<=126).Take(16).ToArray()));}

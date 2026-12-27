@@ -42,6 +42,10 @@ public sealed partial class EditorWindow
     {
         var effect=doc.GetEffect(slot);var info=catalog.Find(slot,effect.Code);
         if(info?.IsNone==true)return new TextBlock{Text="+",Tag=$"chain-empty-{slot}",FontSize=height*.7,Height=height,Foreground=Muted,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center,ToolTip="Empty slot · choose a family and effect"};
+        if(info!=null&&EffectArtwork.Load(EffectArtwork.EffectPath(info),height) is Image model)
+        {
+            model.Opacity=effect.Enabled?1:0.45;model.ToolTip=info.Name;return model;
+        }
         return (FrameworkElement?)EffectArtwork.Load(EffectArtwork.ChainPath(EffectIcon(doc,slot),effect.Enabled,slot==selectedModule),height)
             ??new TextBlock{Text=EffectLabel(doc,slot),FontSize=12,Foreground=effect.Enabled?Accent:Muted,HorizontalAlignment=HorizontalAlignment.Center};
     }

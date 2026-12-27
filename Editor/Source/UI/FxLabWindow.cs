@@ -20,7 +20,7 @@ internal sealed class FxLabWindow:Window
     FxPackage? package;
     bool busy;
     static string T(string en,string es)=>UiText.Language=="es"?es:en;
-    static SolidColorBrush ColorOf(string hex)=>new((Color)ColorConverter.ConvertFromString(hex));
+    static SolidColorBrush ColorOf(string hex)=>EditorTheme.Brush(hex);
     static readonly Brush accent=ColorOf("#70E0BA"),muted=ColorOf("#A1B3C5"),warning=ColorOf("#FFBF80");
 
     internal FxLabWindow(bool readOnOpen=true)

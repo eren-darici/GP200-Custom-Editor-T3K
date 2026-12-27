@@ -50,3 +50,10 @@ The normal hardware connection behavior resumes only with Demo Mode off.
 - Existing bundled artwork reused; no new image license dependency.
 
 Windows checks: demo and imported presets with 4, 8 and 15 parameters; minimize/maximize, 1080/1380 logical widths and scaling; knob mouse/keyboard, direct number entry, switches, model dropdown, block drag and bypass; patch tab; TONE3000 browser. A/B routing geometry and real hardware should be checked when available.
+
+## Phase 3 — model artwork and selectable appearance
+
+- The selected effect stage centers actual bundled Valeton model artwork above a compact control grid. Artwork and grid scale to viewport height; the grid width is capped by the number of controls instead of spreading five knobs across a wide display.
+- The signal path uses the actual model image when present, with the existing official chain bitmap/text fallback and bypass dimming. Image cache separates small and large decodes so the stage is not rendered from a tiny cached thumbnail.
+- Settings → Application → Appearance offers Graphite / Brass (existing), Pastel Sage, and Pastel Lavender. The saved choice persists in local app preferences; restart to apply it consistently to cached WPF controls. Embedded TONE3000 pages use TONE3000's own theme.
+- Check clean, high-gain, effect pedal, and unavailable/empty model imagery; at narrow widths or dense 15-parameter effects the stage image intentionally shrinks before parameter controls do.

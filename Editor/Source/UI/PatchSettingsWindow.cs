@@ -24,7 +24,7 @@ public sealed class PatchSettingsWindow:Window
 
     readonly ListBox sections=new(){ItemsSource=new[]{"CTRL Setting","EXP Setting","Quick Access","FX Loop"}.Select(UiText.T).ToArray(),SelectedIndex=0,Width=130};
 
-    readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap,Foreground=Brushes.LightGray};
+    readonly TextBlock status=new(){TextWrapping=TextWrapping.Wrap,Foreground=EditorTheme.Brush("#A5A39D")};
 
     int controller,expression;
 
@@ -46,7 +46,7 @@ public sealed class PatchSettingsWindow:Window
     bool editPending;
     string? controllerSignature;
 
-    static readonly Brush Ink=new SolidColorBrush(Color.FromRgb(234,240,247)),Panel=new SolidColorBrush(Color.FromRgb(31,42,55));
+    static readonly Brush Ink=EditorTheme.Brush("#EDECE8"),Panel=EditorTheme.Brush("#2A2926");
 
     public PatchSettingsWindow(Func<PresetDocument> read,Action<Action<PresetDocument>> edit,Catalog catalog,Func<bool> busy,Func<ExpressionOperatingState?>? operatingState=null,Func<Task<ExpressionOperatingState?>>? refreshOperatingState=null,Func<string>? editStatus=null)
 
@@ -57,7 +57,7 @@ public sealed class PatchSettingsWindow:Window
         this.operatingState=operatingState;this.refreshOperatingState=refreshOperatingState;
         this.busy=busy;this.editStatus=editStatus;
 
-        this.read=read;this.edit=edit;this.catalog=catalog;Title=UiText.T($"Patch Setting · {BankService.Position(read().Index)} · {read().Name}");Width=830;Height=535;MinWidth=760;MinHeight=470;Background=new SolidColorBrush(Color.FromRgb(16,21,28));Foreground=Ink;
+        this.read=read;this.edit=edit;this.catalog=catalog;Title=UiText.T($"Patch Setting · {BankService.Position(read().Index)} · {read().Name}");Width=830;Height=535;MinWidth=760;MinHeight=470;Background=EditorTheme.Brush("#171716");Foreground=Ink;
 
         var root=new DockPanel{Margin=new Thickness(12)};var title=Label(Title,17);title.Margin=new Thickness(0,0,0,10);DockPanel.SetDock(title,Dock.Top);root.Children.Add(title);
 

@@ -10,7 +10,7 @@ namespace Gp200.Replica;
 
 public sealed class DeviceWindow:Window
 {
-    readonly TextBox content=new(){IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=new SolidColorBrush(Color.FromRgb(16,21,28)),Foreground=Brushes.White,Padding=new Thickness(18),FontFamily=new FontFamily("Consolas")};
+    readonly TextBox content=new(){IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=EditorTheme.Brush("#171716"),Foreground=EditorTheme.Brush("#EDECE8"),Padding=new Thickness(18),FontFamily=new FontFamily("Consolas")};
     readonly List<DeviceResponse> responses=[];
     readonly Button read=new(){Content=UiText.T("Leer identidad, estado y preset activo"),Padding=new Thickness(16,10,16,10),Margin=new Thickness(0,0,12,0)};
     readonly Button save=new(){Content=UiText.T("Guardar evidencia…"),Padding=new Thickness(16,10,16,10),IsEnabled=false};

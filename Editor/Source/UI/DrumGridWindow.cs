@@ -263,7 +263,7 @@ internal sealed class DrumGridWindow : Window
 
     async Task LoadPattern(int? requested)
     {
-        connection.Foreground=Brushes.LightGray;
+        connection.Foreground=EditorTheme.Brush("#A5A39D");
         connection.Text=L("Loading from GP-200…","Cargando desde la GP-200…");
         var current=active??await device.Connect();
         if(!initialized)
@@ -360,7 +360,7 @@ internal sealed class DrumGridWindow : Window
             string label=t+Step>p.Duration && phase==0?$"+{p.Duration-t}":
                 phase%signature.BeatTicks==0?$"{t/signature.BarTicks+1}.{phase/signature.BeatTicks+1}":"·";
             header.Children.Add(new TextBlock{Width=CellWidth+CellGap,Text=label,FontSize=label.Length>4?9:10,TextAlignment=TextAlignment.Center,
-                Foreground=phase==0?Brushes.Turquoise:Brushes.WhiteSmoke});
+                Foreground=phase==0?EditorTheme.Brush("#C6A16B"):EditorTheme.Brush("#EDECE8")});
         }
         foreach(int voice in DrumBank.Voices)
         {

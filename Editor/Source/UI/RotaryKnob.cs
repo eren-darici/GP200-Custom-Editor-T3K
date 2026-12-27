@@ -12,7 +12,7 @@ public sealed class RotaryKnob:RangeBase
     internal int? PeqWord {get;init;}
     public bool IsSnapToTickEnabled {get;set;}=true;
     Point origin;double initial;bool dragging;
-    static readonly Brush Ring=new SolidColorBrush(Color.FromRgb(78,75,69)),Accent=new SolidColorBrush(Color.FromRgb(198,161,107));
+    static readonly Brush Ring=EditorTheme.Brush("#69655C"),Accent=EditorTheme.Brush("#C6A16B");
     public RotaryKnob()
     {
         Width=64;Height=64;Focusable=true;Cursor=Cursors.SizeNS;Template=new ControlTemplate(typeof(RotaryKnob)){VisualTree=new FrameworkElementFactory(typeof(Border))};
