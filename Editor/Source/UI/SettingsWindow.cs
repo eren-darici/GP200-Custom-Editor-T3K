@@ -14,7 +14,7 @@ public sealed partial class SettingsWindow:Window
     readonly TextBlock status=new(){Text=UiText.T("Pulsa Leer GP-200 para cargar los ajustes actuales."),TextWrapping=TextWrapping.Wrap,Margin=new(12)};
     readonly Button read=new(){Content=UiText.T("Leer GP-200"),Margin=new(8),Padding=new(8,4,8,4),HorizontalAlignment=HorizontalAlignment.Left};
     DeviceSettings? state;bool busy;
-    public SettingsWindow()
+    public SettingsWindow(bool openTone3000=false)
     {
         EditorWindow.StyleDialog(this);
         Title=UiText.T("GP200 · Ajustes, EQ, footswitch y ritmos");Width=940;Height=680;MinWidth=820;MinHeight=550;Background=new SolidColorBrush(Color.FromRgb(16,21,28));Foreground=Brushes.WhiteSmoke;
@@ -22,7 +22,8 @@ public sealed partial class SettingsWindow:Window
         var layout=new DockPanel();DockPanel.SetDock(read,Dock.Top);layout.Children.Add(read);DockPanel.SetDock(status,Dock.Bottom);layout.Children.Add(status);layout.Children.Add(tabs);Content=layout;
         AddProfileAndLanguageTabs();
         read.Click+=async(_,_)=>await Work(async()=>{await ReadSettings();Render();return UiText.T("Estado leído; los cambios se envían al aplicar cada control.");});
-        Loaded+=async(_,_)=>await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});
+        if(openTone3000)tabs.SelectedItem=tabs.Items.OfType<TabItem>().FirstOrDefault(t=>Equals(t.Header,UiText.T("TONE3000")));
+        else Loaded+=async(_,_)=>await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});
         Activated+=async(_,_)=>{if(state!=null&&!busy)await Work(async()=>{await ReadSettings();Render();return UiText.T("Ajustes leídos de GP-200.");});};
         Closing+=(_,e)=>{if(busy){e.Cancel=true;status.Text=UiText.T("Espera a que termine la lectura o verificación en curso.");}};
     }
@@ -74,6 +75,7 @@ public sealed partial class SettingsWindow:Window
     }
     void AddProfileAndLanguageTabs()
     {
+        Tab("TONE3000").Children.Add(new Tone3000SettingsPanel());
         var profile=Tab("Device profile");profile.Children.Add(new DeviceProfilePanel());
         var ports=Tab("MIDI ports");ports.Children.Add(new MidiPortsPanel());
         var languagePanel=Tab("Language");

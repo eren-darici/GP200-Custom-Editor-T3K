@@ -178,7 +178,8 @@ public sealed partial class EditorWindow:Window
         if(liveBusy||livePump)throw new InvalidOperationException(UiText.T("Espera a que se confirme la edición pendiente."));
         live=null;liveEntry=null;liveButton.Content=UiText.T("Conectar · edición en vivo");Title=UiText.T("GP200 Replica · Editor local");
         bool patchRequested=false;
-        devicePanelOpen=true;try{var window=create();if(window is SettingsWindow settings){settings.PatchSettingsRequested+=()=>patchRequested=true;}if(window is SnapToneImportWindow snap)snap.CatalogRead+=catalog.UpdateSnapToneNames;window.Owner=this;window.ShowDialog();}finally{devicePanelOpen=false;}Render();
+        bool previousPanelOpen=devicePanelOpen;
+        devicePanelOpen=true;try{var window=create();if(window is SettingsWindow settings){settings.PatchSettingsRequested+=()=>patchRequested=true;}if(window is SnapToneImportWindow snap)snap.CatalogRead+=catalog.UpdateSnapToneNames;window.Owner=this;window.ShowDialog();}finally{devicePanelOpen=previousPanelOpen;}Render();
         if(patchRequested)_=OpenPatchAfterSettings();else if(autoConnect)_=TryAutoConnect();
     }
     internal static string MissingFx(LibraryEntry entry,Catalog catalog)

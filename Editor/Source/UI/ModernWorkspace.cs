@@ -9,6 +9,10 @@ public sealed partial class EditorWindow
     readonly StackPanel patchOverview=new();
     Button? nativeNamButton,fxLabButton;
     Action<double>? applyInterfaceScale;
+    Tone3000Workspace? toneWorkspace;
+    Grid? toneEditorBody;
+    bool toneWorkspaceActive;
+    Action? syncToneToolbar;
     static Border Card(UIElement child,int padding=12)=>new(){Child=child,Padding=new Thickness(padding),Background=PanelBrush,BorderBrush=Brush("#2C3744"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(9)};
     Grid BuildModernShell()
     {
@@ -19,16 +23,12 @@ public sealed partial class EditorWindow
         tools.Children.Add(Button(UiText.T("Deshacer"),()=>History(false)));tools.Children.Add(Button(UiText.T("Rehacer"),()=>History(true)));
         tools.Children.Add(Button("Load IR",()=>OpenDevicePanel(()=>new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));}))));
         tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new SnapToneImportWindow())));
-        tools.Children.Add(Button("TONE3000",()=>OpenDevicePanel(()=>new Tone3000Window(
-            (owner,path)=>{if(!ReadOnlyMidi.IsDeviceAvailable())throw new InvalidOperationException("Connect GP-200 first.");new Mx42NamWindow(initialPath:path){Owner=owner}.ShowDialog();},
-            (owner,path)=>{var dialog=new SnapToneImportWindow(initialPath:path){Owner=owner};dialog.CatalogRead+=catalog.UpdateSnapToneNames;dialog.ShowDialog();},
-            (owner,path)=>{if(!ReadOnlyMidi.IsDeviceAvailable())throw new InvalidOperationException("Connect GP-200 first.");new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));},initialPath:path){Owner=owner}.ShowDialog();}
-        ))));
+        var toneButton=Button("TONE3000",()=>SwitchTone3000());tools.Children.Add(toneButton);
         nativeNamButton=Button("Load NAM",()=>{OpenDevicePanel(()=>new Mx42NamWindow());});nativeNamButton.Content="Load NAM";nativeNamButton.Visibility=catalog.IsMx42?Visibility.Visible:Visibility.Collapsed;tools.Children.Add(nativeNamButton);
         fxLabButton=Button("Load FX Lab",()=>OpenDevicePanel(()=>new FxLabWindow()));
         fxLabButton.Visibility=nativeNamButton.Visibility;
         tools.Children.Add(fxLabButton);
-        tools.Children.Add(Button("Settings",()=>OpenDevicePanel(()=>new SettingsWindow())));
+        var settingsButton=Button("Settings",()=>{if(toneWorkspaceActive)OpenTone3000Settings();else OpenDevicePanel(()=>new SettingsWindow());});tools.Children.Add(settingsButton);
         foreach(Button action in tools.Children)action.Padding=new Thickness(11,9,11,9);
         Grid.SetColumn(tools,2);header.Children.Add(tools);header.Children.Add(brand);
         sceneToolbar.Toggle.Style=(Style)FindResource("ChainToggle");sceneToolbar.Toggle.FontSize=12;
@@ -67,7 +67,45 @@ public sealed partial class EditorWindow
         var chainHost=new ScrollViewer{Content=chain,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};var chainContents=new StackPanel();chainContents.Children.Add(chainOptions);chainContents.Children.Add(chainHost);var chainCard=Card(chainContents,8);chainCard.Margin=new Thickness(0,12,0,0);Grid.SetRow(chainCard,1);details.Children.Add(chainCard);body.Children.Add(details);
         chainHost.SizeChanged+=(_,e)=>ResizeChain(e.NewSize.Width);
         var sidebar=Card(BuildWorkspaceSidebar(),0);Grid.SetColumn(sidebar,2);body.Children.Add(sidebar);Grid.SetRow(body,1);root.Children.Add(body);
+        toneEditorBody=body;
+        toneWorkspace=new Tone3000Workspace(OpenTone3000Settings,names=>catalog.UpdateSnapToneNames(names),names=>catalog.UpdateUserIrNames(names)){Visibility=Visibility.Collapsed};
+        Grid.SetRow(toneWorkspace,1);root.Children.Add(toneWorkspace);
+        syncToneToolbar=()=>{
+            bool idle=toneWorkspace?.IsBusy!=true;
+            toneButton.Content=toneWorkspaceActive?"Back to Editor":"TONE3000";
+            foreach(Button action in tools.Children)
+                action.IsEnabled=!toneWorkspaceActive||(idle&&(action==toneButton||action==settingsButton));
+            featureSwitches.IsEnabled=!toneWorkspaceActive;
+        };
+        toneWorkspace.BusyChanged+=()=>syncToneToolbar?.Invoke();
+        Closing+=(_,e)=>{if(toneWorkspace.IsBusy){e.Cancel=true;status.Text="Wait for the TONE3000 operation to finish.";return;}};
+        Closed+=(_,_)=>toneWorkspace.Dispose();
         status.Foreground=Muted;status.FontSize=11;status.Margin=new Thickness(4,10,0,0);status.Text=UiText.T("Abre tus presets para explorar bloques, parámetros y asignaciones.");Grid.SetRow(status,2);root.Children.Add(status);UpdateModernConnection();return root;
+    }
+    void SwitchTone3000()
+    {
+        if(toneWorkspace==null||toneEditorBody==null)return;
+        if(toneWorkspace.IsBusy){status.Text="Wait for the TONE3000 operation to finish.";return;}
+        if(!toneWorkspaceActive)
+        {
+            if(liveBusy||livePump||polling||sceneStatusPolling||loadingLibrary||pendingLive!=null||devicePanelOpen){status.Text="Wait for device communication or editing to finish.";return;}
+            // Same exclusion as existing device import windows: no background device polling or live writes.
+            devicePanelOpen=true;live=null;liveEntry=null;
+            liveButton.Content=UiText.T("Conectar · edición en vivo");Title=UiText.T("GP200 Replica · Editor local");
+            toneWorkspaceActive=true;toneEditorBody.Visibility=Visibility.Collapsed;toneWorkspace.Visibility=Visibility.Visible;
+            syncToneToolbar?.Invoke();_=toneWorkspace.ActivateAsync();
+        }
+        else
+        {
+            toneWorkspaceActive=false;toneWorkspace.Visibility=Visibility.Collapsed;toneEditorBody.Visibility=Visibility.Visible;
+            devicePanelOpen=false;syncToneToolbar?.Invoke();Render();if(autoConnect)_=TryAutoConnect();
+        }
+    }
+    void OpenTone3000Settings()
+    {
+        if(toneWorkspace?.IsBusy==true)return;
+        OpenDevicePanel(()=>new SettingsWindow(openTone3000:true));
+        if(toneWorkspaceActive&&toneWorkspace!=null)_=toneWorkspace.ActivateAsync();
     }
     void UpdateModernConnection(){connectionBadge.Text=(live!=null?"●  GP-200 USB":"○  GP-200 USB")+" · "+(catalog.IsMx42?"Custom":"Stock")+(catalog.IsMx42&&live!=null?" · live":"");connectionBadge.Foreground=live!=null?Accent:Muted;connectionBadge.ToolTip=catalog.ProfileStatus;if(nativeNamButton!=null){nativeNamButton.Content="Load NAM";nativeNamButton.Visibility=catalog.IsMx42?Visibility.Visible:Visibility.Collapsed;if(fxLabButton!=null)fxLabButton.Visibility=nativeNamButton.Visibility;}UpdateChainInteraction();}
     void ResizeChain(double width)

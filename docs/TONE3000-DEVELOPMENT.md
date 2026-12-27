@@ -1,6 +1,6 @@
 # TONE3000 integration prototype
 
-This independent fork is experimental; neither TONE3000 nor Valeton endorsement is implied. The existing GP-200 import dialogs retain their destination and overwrite checks. No firmware changes are included.
+This independent fork is experimental; neither TONE3000 nor Valeton endorsement is implied. The TONE3000 workspace uses the existing GP-200 transport and conversion services, without opening import dialogs. The standalone import dialogs remain available from the editor toolbar. No firmware changes are included.
 
 ## Windows build (GP-200 not required)
 
@@ -17,21 +17,21 @@ Run artifacts/app/GP200_Custom_Editor/GP200 Replica.exe, keeping the whole folde
 ## Preview the integration
 
 1. Open the TONE3000 API settings from https://www.tone3000.com/api and create/use a **publishable key** (client_id). Do not copy a secret key to the editor or the repository.
-2. In the editor click TONE3000 and enter the publishable key. Alternatively set environment variable TONE3000_CLIENT_ID before opening the editor.
+2. In the editor open Settings → TONE3000 and save the publishable key and callback URI. These non-secret settings are stored in local AppData. Alternatively set environment variable TONE3000_CLIENT_ID before opening the editor (when no saved settings exist).
 3. The prototype uses https://localhost/tone3000/callback as its proposed redirect URI. If the TONE3000 key has redirect restrictions, register that exact URI or enter an allowed loopback URI in the editor. The embedded browser intercepts the callback before loading it. Acceptance of loopback redirects by the live API still needs testing.
-4. Choose NAM A2, NAM A1, NAM custom, or IR. Click Browse TONE3000, sign in on the official page and choose a tone.
-5. Choose the model variant and click Download selected model. The downloaded file and attribution metadata are saved in the user's local AppData under GP200 Replica/TONE3000, not the Git repository.
-6. Compatible NAM may use the native loader; other NAM may use SnapTone if the existing converter supports them. SnapTone Convert only works without an attached device. IR and native upload require the device.
+4. Click TONE3000 in the main editor toolbar. The embedded catalog opens in the same editor window. Choose NAM A2, NAM A1, NAM custom, or IR and click Browse TONE3000 to change the filter. Sign in on the official page and choose a tone.
+5. Choose the model variant in the right-hand panel and click Download model. The downloaded file and attribution metadata are saved in the user's local AppData under GP200 Replica/TONE3000, not the Git repository.
+6. Native NAM is selected by default for compatible A2 Lite files; other NAM may use SnapTone if the existing converter supports them. Convert only (offline) is available with the SnapTone route, even without a device. With a compatible GP-200 connected, choose Read GP-200 slots, explicitly select and confirm a slot, and click Load to GP-200. Loading a model into a slot is separate from selecting/saving a preset. Background editor device communication is suspended while browsing this workspace. Click Back to Editor to resume.
 
 The prototype stores access tokens only in memory, does not use secret API keys, and rejects OAuth callbacks with mismatched state. WebView2 maintains a local browser profile for its session cookies. A single model is downloaded using its authorized URL, without scraping or bulk ZIP retrieval.
 
 ## Known gaps before public distribution
 
-- Live OAuth redirect acceptance, authenticated download behavior, IR listing and Windows UI compatibility are not verified yet.
+- The first prototype's OAuth, NAM download and offline SnapTone conversion were tested by the user. The revised embedded layout, settings persistence, IR listing and inline slot-write UI still need Windows/hardware verification.
 - Native NAM and IR hardware writes require physical verification. Native NAM uses the unchanged A2 Lite check and existing firmware capability checks.
 - SnapTone conversion support varies by model.
 - The current prototype has a toolbar entry point and model/creator text attribution. Official logo, detailed tone/creator images and persistent signal-block attribution, as applicable, are pending. Follow TONE3000's API design and cross-promotion requirements before releasing.
-- The initial implementation is English-only; localization, paging beyond unusually large packs, token refresh and a persistent favorites browser are future work. To reauthenticate, browse again.
+- The inline SnapTone route uses default conversion options; corrective IR/reference selection remains in the original standalone SnapTone loader. The initial implementation is English-only; localization, paging beyond unusually large packs, token refresh and a persistent favorites browser are future work. To reauthenticate, browse again.
 - WebView2 Runtime is separate from the app's bundled private .NET runtime. 
 
 API reference: https://www.tone3000.com/api
