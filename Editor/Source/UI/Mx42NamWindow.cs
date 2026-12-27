@@ -17,7 +17,7 @@ public sealed class Mx42NamWindow:Window
 
     readonly List<Button> buttons=[];Button? load,rename;bool busy;
 
-    public Mx42NamWindow(bool readOnOpen=true)
+    public Mx42NamWindow(bool readOnOpen=true,string? initialPath=null)
 
     {
 
@@ -73,6 +73,7 @@ public sealed class Mx42NamWindow:Window
 
         if(!Mx42Integration.Supports(Mx42Capability.NamUpload))status.Text=T("This firmware has no direct NAM32 loader. Installed names are read from the device. NH04 is not used; install the matching firmware extension to load models.","Este firmware no tiene cargador NAM32 directo. Los nombres se leen del equipo. No se usa NH04; instala la ampliación de firmware correspondiente para cargar modelos.");else ShowAvailability();
         file.TextChanged+=(_,_)=>UpdateLoad();name.TextChanged+=(_,_)=>UpdateLoad();
+        if(initialPath!=null){file.Text=initialPath;name.Text=new string(Path.GetFileNameWithoutExtension(initialPath).Select(c=>char.IsAsciiLetterOrDigit(c)||c is ' ' or '_' or '-'?c:'_').Take(16).ToArray()).Trim();}
         if(readOnOpen)Loaded+=async(_,_)=>await RunBusy(Read);
 
         Closing+=(_,e)=>{if(busy)e.Cancel=true;};

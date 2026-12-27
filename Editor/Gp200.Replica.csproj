@@ -17,6 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Source/**/*.cs" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <Content Include="../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../COPYRIGHT" Link="COPYRIGHT" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" />

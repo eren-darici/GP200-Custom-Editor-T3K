@@ -52,11 +52,11 @@ $optionalFiles=@('GP200 Replica.pdb','createdump.exe')
 foreach($name in $optionalFiles){$path=Join-Path $app $name;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
 $unusedCultures=@('cs','de','fr','it','ja','ko','pl','pt-BR','ru','tr','zh-Hans','zh-Hant')
 foreach($culture in $unusedCultures){$path=Join-Path $app $culture;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Recurse -Force}}
-$instructions="Open GP200_Custom_Editor and run GP200 Replica.exe. Keep the complete folder together. The private .NET runtime is inside runtime/."
+$instructions="Open GP200_Custom_Editor and run GP200 Replica.exe. Keep the complete folder together. The private .NET runtime is inside runtime/. TONE3000 browsing also requires Microsoft Edge WebView2 Runtime."
 [IO.File]::WriteAllText((Join-Path $package 'README.txt'),$instructions+[Environment]::NewLine,[Text.UTF8Encoding]::new($false))
 $exe=Join-Path $app 'GP200 Replica.exe'
 if(!(Test-Path -LiteralPath $exe)){throw 'Published executable was not produced'}
-$rootDlls=@(Get-ChildItem -LiteralPath $app -File -Filter '*.dll')
+$rootDlls=@(Get-ChildItem -LiteralPath $app -File -Filter '*.dll' | Where-Object { $_.Name -notin @('WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','Microsoft.Web.WebView2.WinForms.dll') })
 if($rootDlls.Count -gt 0){throw "DLLs must be stored in subfolders, not beside the executable: $($rootDlls.Name -join ', ')"}
 foreach($required in @('runtime/host/fxr','runtime/shared/Microsoft.NETCore.App','runtime/shared/Microsoft.WindowsDesktop.App','Data','Converter')){
     if(!(Test-Path -LiteralPath (Join-Path $app $required))){throw "Published application is missing required folder: $required"}

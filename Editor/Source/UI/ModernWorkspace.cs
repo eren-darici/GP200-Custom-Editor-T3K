@@ -19,6 +19,11 @@ public sealed partial class EditorWindow
         tools.Children.Add(Button(UiText.T("Deshacer"),()=>History(false)));tools.Children.Add(Button(UiText.T("Rehacer"),()=>History(true)));
         tools.Children.Add(Button("Load IR",()=>OpenDevicePanel(()=>new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));}))));
         tools.Children.Add(Button("Load SnapTone",()=>OpenDevicePanel(()=>new SnapToneImportWindow())));
+        tools.Children.Add(Button("TONE3000",()=>OpenDevicePanel(()=>new Tone3000Window(
+            (owner,path)=>{if(!ReadOnlyMidi.IsDeviceAvailable())throw new InvalidOperationException("Connect GP-200 first.");new Mx42NamWindow(initialPath:path){Owner=owner}.ShowDialog();},
+            (owner,path)=>{var dialog=new SnapToneImportWindow(initialPath:path){Owner=owner};dialog.CatalogRead+=catalog.UpdateSnapToneNames;dialog.ShowDialog();},
+            (owner,path)=>{if(!ReadOnlyMidi.IsDeviceAvailable())throw new InvalidOperationException("Connect GP-200 first.");new IrImportWindow(()=>DeviceMidi.ReadCatalogAsync(0x1009),async record=>{var response=await DeviceMidi.SendIrAsync(record);if(response.CleanupErrors.Count!=0)throw new IOException(UiText.T("El driver MIDI no se liberó correctamente."));},initialPath:path){Owner=owner}.ShowDialog();}
+        ))));
         nativeNamButton=Button("Load NAM",()=>{OpenDevicePanel(()=>new Mx42NamWindow());});nativeNamButton.Content="Load NAM";nativeNamButton.Visibility=catalog.IsMx42?Visibility.Visible:Visibility.Collapsed;tools.Children.Add(nativeNamButton);
         fxLabButton=Button("Load FX Lab",()=>OpenDevicePanel(()=>new FxLabWindow()));
         fxLabButton.Visibility=nativeNamButton.Visibility;

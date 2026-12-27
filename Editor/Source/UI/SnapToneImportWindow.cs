@@ -15,7 +15,7 @@ public sealed class SnapToneImportWindow:Window
     readonly Button cancel=new(){Content=UiText.T("Cancel conversion"),IsEnabled=false};
     readonly List<Button> actions=[];
     CancellationTokenSource? cancellation;bool busy,uploading;SnapToneJob? job;
-    public SnapToneImportWindow(bool readDevice=true)
+    public SnapToneImportWindow(bool readDevice=true,string? initialPath=null)
     {
         EditorWindow.StyleDialog(this);Title="Load SnapTone";Width=680;SizeToContent=SizeToContent.Height;MaxHeight=900;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
@@ -31,6 +31,7 @@ public sealed class SnapToneImportWindow:Window
         panel.Children.Add(new TextBlock{Text=UiText.T("Name (1–16 ASCII characters)"),Margin=new Thickness(0,10,0,4)});panel.Children.Add(name);
         var buttons=new WrapPanel{Margin=new Thickness(0,15,0,0)};buttons.Children.Add(Action("Convert only",async()=>await Run(false)));buttons.Children.Add(Action("Load",async()=>await Run(true)));buttons.Children.Add(Action("Open library",()=>{Directory.CreateDirectory(library.Text);Process.Start(new ProcessStartInfo(library.Text){UseShellExecute=true});return Task.CompletedTask;}));
         cancel.Click+=(_,_)=>cancellation?.Cancel();buttons.Children.Add(cancel);panel.Children.Add(buttons);panel.Children.Add(bar);panel.Children.Add(status);
+        if(initialPath!=null){source.Text=initialPath;name.Text=new string(Path.GetFileNameWithoutExtension(initialPath).Where(c=>c>=32&&c<=126).Take(16).ToArray());}
         if(readDevice)Loaded+=async(_,_)=>{try{if(ReadOnlyMidi.IsDeviceAvailable())await Refresh();else status.Text=UiText.T("Offline: Convert only is available.");}catch(Exception error){status.Text=error.Message;}};
         Closing+=(_,args)=>{if(busy){args.Cancel=true;status.Text=UiText.T(uploading?"Wait for the upload to finish.":"Cancel conversion before closing.");}};
     }

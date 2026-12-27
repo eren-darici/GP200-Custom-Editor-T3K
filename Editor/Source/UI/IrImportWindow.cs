@@ -14,7 +14,7 @@ public sealed class IrImportWindow:Window
     readonly StackPanel panel=new(){Margin=new Thickness(16)};
     readonly Button load=new(){Content=UiText.T("Load"),Padding=new Thickness(12,4,12,4)};
     string? path;bool busy;
-    public IrImportWindow(Func<Task<IReadOnlyList<WireRecord>>> read,Func<WireRecord,Task> send)
+    public IrImportWindow(Func<Task<IReadOnlyList<WireRecord>>> read,Func<WireRecord,Task> send,string? initialPath=null)
     {
         EditorWindow.StyleDialog(this);
         this.read=read;this.send=send;Background=new SolidColorBrush(Color.FromRgb(16,21,28));panel.Background=Background;Title=UiText.T("Load IR");Width=590;Height=460;ResizeMode=ResizeMode.NoResize;Content=panel;
@@ -24,6 +24,7 @@ public sealed class IrImportWindow:Window
         panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T("IR NO.")});panel.Children.Add(target);panel.Children.Add(new TextBlock{Foreground=Brushes.WhiteSmoke,Text=UiText.T("IR Name · máximo 16 caracteres"),Margin=new Thickness(0,12,0,4)});panel.Children.Add(name);
         var buttons=new WrapPanel{Margin=new Thickness(0,18,0,12)};var cancel=new Button{Content=UiText.T("Cancelar"),Padding=new Thickness(10,4,10,4),Margin=new Thickness(0,0,12,0)};cancel.Click+=(_,_)=>Close();buttons.Children.Add(cancel);load.Click+=async(_,_)=>await Import();buttons.Children.Add(load);
         panel.Children.Add(buttons);panel.Children.Add(status);
+        if(initialPath!=null){path=initialPath;file.Text=Path.GetFileName(path);name.Text=IrService.CanonicalName(new string(Path.GetFileNameWithoutExtension(path).Where(c=>c>=32&&c<=126).Take(16).ToArray()));}
         Loaded+=async(_,_)=>await Refresh();Closing+=(_,e)=>{if(busy)e.Cancel=true;};
     }
     async Task Refresh()
