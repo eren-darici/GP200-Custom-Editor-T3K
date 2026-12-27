@@ -17,7 +17,7 @@ public sealed partial class SettingsWindow:Window
     public SettingsWindow(bool openTone3000=false)
     {
         EditorWindow.StyleDialog(this);
-        Title=UiText.T("GP200 · Ajustes, EQ, footswitch y ritmos");Width=940;Height=680;MinWidth=820;MinHeight=550;Background=new SolidColorBrush(Color.FromRgb(16,21,28));Foreground=Brushes.WhiteSmoke;
+        Title=UiText.T("GP200 · Ajustes, EQ, footswitch y ritmos");Width=940;Height=680;MinWidth=820;MinHeight=550;Background=new SolidColorBrush(Color.FromRgb(23,23,22));Foreground=Brushes.WhiteSmoke;
         tabs.Background=Background;tabs.Foreground=Foreground;
         var layout=new DockPanel();DockPanel.SetDock(read,Dock.Top);layout.Children.Add(read);DockPanel.SetDock(status,Dock.Bottom);layout.Children.Add(status);layout.Children.Add(tabs);Content=layout;
         AddProfileAndLanguageTabs();tabs.SelectedIndex=0;

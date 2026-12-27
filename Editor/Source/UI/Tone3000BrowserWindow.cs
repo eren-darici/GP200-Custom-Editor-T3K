@@ -60,7 +60,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=440});
         ColumnDefinitions.Add(new(){Width=new GridLength(12)});
         ColumnDefinitions.Add(new(){Width=new GridLength(350)});
-        var browserHost=new Grid{Background=new SolidColorBrush(Color.FromRgb(25,33,44))};
+        var browserHost=new Grid{Background=new SolidColorBrush(Color.FromRgb(34,34,32))};
         browserHost.Children.Add(placeholder);browserHost.Children.Add(web);
         catalogView=browserHost;libraryView=BuildLibraryView();inventoryView=BuildInventoryView();
         var left=new DockPanel();
@@ -69,7 +69,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         var views=new Grid();views.Children.Add(catalogView);views.Children.Add(libraryView);views.Children.Add(inventoryView);left.Children.Add(views);Children.Add(left);
         ShowView("Catalog");
         var side=new StackPanel{Margin=new Thickness(16)};
-        var scroll=new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=new SolidColorBrush(Color.FromRgb(25,33,44))};SetColumn(scroll,2);Children.Add(scroll);
+        var scroll=new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=new SolidColorBrush(Color.FromRgb(34,34,32))};SetColumn(scroll,2);Children.Add(scroll);
         side.Children.Add(new TextBlock{Text="TONE3000",FontSize=23,FontWeight=FontWeights.SemiBold});
         side.Children.Add(new TextBlock{Text="Community captures for GP-200",Foreground=Brushes.LightGray,Margin=new Thickness(0,2,0,12)});
         Label("Capture format");side.Children.Add(kind);
@@ -115,7 +115,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
     }
     static DataGrid MakeTable()
     {
-        var dark=new SolidColorBrush(Color.FromRgb(25,33,44));var alternate=new SolidColorBrush(Color.FromRgb(32,43,56));
+        var dark=new SolidColorBrush(Color.FromRgb(34,34,32));var alternate=new SolidColorBrush(Color.FromRgb(42,41,38));
         var headerStyle=new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader));
         headerStyle.Setters.Add(new Setter(Control.BackgroundProperty,alternate));headerStyle.Setters.Add(new Setter(Control.ForegroundProperty,Brushes.WhiteSmoke));headerStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(7)));
         return new DataGrid{AutoGenerateColumns=false,IsReadOnly=true,CanUserAddRows=false,CanUserDeleteRows=false,SelectionMode=DataGridSelectionMode.Single,
@@ -126,7 +126,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
         =>table.Columns.Add(new DataGridTextColumn{Header=label,Binding=new Binding(property),Width=width});
     Grid BuildLibraryView()
     {
-        var root=new Grid{Background=new SolidColorBrush(Color.FromRgb(25,33,44)),Margin=new Thickness(0)};
+        var root=new Grid{Background=new SolidColorBrush(Color.FromRgb(34,34,32)),Margin=new Thickness(0)};
         root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new());root.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var top=new StackPanel{Margin=new Thickness(12)};
         top.Children.Add(new TextBlock{Text="My Library",FontSize=22,FontWeight=FontWeights.SemiBold});
@@ -138,7 +138,7 @@ internal sealed class Tone3000Workspace:Grid,IDisposable
     }
     Grid BuildInventoryView()
     {
-        var root=new Grid{Background=new SolidColorBrush(Color.FromRgb(25,33,44))};
+        var root=new Grid{Background=new SolidColorBrush(Color.FromRgb(34,34,32))};
         root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new());root.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var top=new StackPanel{Margin=new Thickness(12)};top.Children.Add(new TextBlock{Text="Slot Manager",FontSize=22,FontWeight=FontWeights.SemiBold});top.Children.Add(inventoryRefresh);top.Children.Add(inventoryStatus);root.Children.Add(top);
         Column(inventoryTable,"Bank","Bank",112);Column(inventoryTable,"Slot","Slot",78);Column(inventoryTable,"Name","Name",new DataGridLength(1,DataGridLengthUnitType.Star));Column(inventoryTable,"State","State",142);

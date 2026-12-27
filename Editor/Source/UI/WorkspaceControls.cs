@@ -23,9 +23,9 @@ public sealed partial class EditorWindow
                 for(int i=0;i<3;i++)
                 {
                     int index=i;string label=new[]{"VOL","PAN","BPM"}[i];
-                    var group=new StackPanel{Margin=new Thickness(0,0,0,12)};
+                    var group=new StackPanel{Margin=new Thickness(0,0,0,5)};
                     var text=summaryLabels[i]=Text("",12);group.Children.Add(text);
-                    var slider=summarySliders[i]=new Slider{Minimum=i==1?-100:i==2?40:0,Maximum=i==2?250:100,IsSnapToTickEnabled=true,TickFrequency=1,Margin=new Thickness(0,4,0,0)};
+                    var slider=summarySliders[i]=new Slider{Minimum=i==1?-100:i==2?40:0,Maximum=i==2?250:100,IsSnapToTickEnabled=true,TickFrequency=1,Margin=new Thickness(0,1,0,0)};
                     slider.ValueChanged+=(_,e)=>text.Text=$"{label} · {(int)e.NewValue}";
                     AddDelayedSlider(slider,n=>Edit(d=>{if(index==1)d.SetPatchOptions(pan:(int)n);else d.SetGeneral(d.Name,index==0?(int)n:d.Volume,index==2?(int)n:d.Tempo);}),true,()=>workspaceRefreshing);
                     group.Children.Add(slider);summary.Children.Add(group);

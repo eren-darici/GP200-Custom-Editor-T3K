@@ -23,7 +23,7 @@ internal sealed class ParallelChainRibbon:Canvas
     readonly Action<byte,int,int> commit;
     internal Func<bool> CanDrag {get;set;}=()=>true;
     internal Action<bool>? Gesture {get;set;}
-    static readonly Brush Teal=Color("#40CEC5"),Purple=Color("#B69AF2"),Muted=Color("#91A1B4");
+    static readonly Brush Teal=Color("#B89B69"),Purple=Color("#8795AB"),Muted=Color("#A5A39D");
     static Brush Color(string value)=>new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(value));
     internal Rect Area(int group)=>areas[group];
     internal Rect TileBounds(byte module){var tile=tiles[module];return new Rect(GetLeft(tile),GetTop(tile),tile.Width,tile.Height);}
@@ -33,7 +33,7 @@ internal sealed class ParallelChainRibbon:Canvas
     internal ParallelChainRibbon(PresetDocument doc,Func<byte,FrameworkElement> makeTile,Action<byte,int,int> move)
     {
         original=new PresetDocument(doc.ToBytes());commit=move;
-        Height=286;Background=Color("#141D26");ClipToBounds=true;AllowDrop=true;Tag="parallel-chain";
+        Height=214;Background=Color("#1B1B19");ClipToBounds=true;AllowDrop=true;Tag="parallel-chain";
         foreach(byte module in doc.Chain)
         {
             var tile=makeTile(module);tiles.Add(module,tile);Children.Add(tile);
@@ -101,12 +101,12 @@ internal sealed class ParallelChainRibbon:Canvas
     {
         var groups=ChainRouting.Groups(original);
         int[] units=[Math.Max(1,groups[0].Length),Math.Max(1,Math.Max(groups[1].Length,groups[2].Length)),Math.Max(1,groups[3].Length)];
-        Width=Math.Max(available,units.Sum()*72+116);
+        Width=Math.Max(available,units.Sum()*60+116);
         double unit=(Width-116)/units.Sum(),split=42+units[0]*unit,merge=split+units[1]*unit+16;
-        areas[0]=new Rect(30,82,split-38,120);
-        areas[1]=new Rect(split+8,8,merge-split-16,120);
-        areas[2]=new Rect(split+8,156,merge-split-16,120);
-        areas[3]=new Rect(merge+8,82,Width-merge-38,120);
+        areas[0]=new Rect(30,58,split-38,98);
+        areas[1]=new Rect(split+8,4,merge-split-16,98);
+        areas[2]=new Rect(split+8,112,merge-split-16,98);
+        areas[3]=new Rect(merge+8,58,Width-merge-38,98);
         LayoutTiles();
     }
     void LayoutTiles()
@@ -117,8 +117,8 @@ internal sealed class ParallelChainRibbon:Canvas
             var area=areas[group];int count=Math.Max(1,groups[group].Length);double step=area.Width/count;
             for(int i=0;i<groups[group].Length;i++)
             {
-                byte module=groups[group][i];var tile=tiles[module];tile.Width=Math.Max(28,Math.Min(92,step-5));tile.Height=108;
-                SetLeft(tile,area.X+i*step+(step-tile.Width)/2);SetTop(tile,area.Y+6);
+                byte module=groups[group][i];var tile=tiles[module];tile.Width=Math.Max(28,Math.Min(92,step-5));tile.Height=92;
+                SetLeft(tile,area.X+i*step+(step-tile.Width)/2);SetTop(tile,area.Y+3);
                 tile.Opacity=dragged==module?0:1;
             }
         }
@@ -189,14 +189,14 @@ internal sealed class ParallelChainRibbon:Canvas
     }
     protected override void OnRender(DrawingContext dc)
     {
-        base.OnRender(dc);double split=areas[1].Left-8,merge=areas[1].Right+8,mid=142,top=68,bottom=216;
+        base.OnRender(dc);double split=areas[1].Left-8,merge=areas[1].Right+8,mid=107,top=53,bottom=161;
         var groups=ChainRouting.Groups(PreviewDocument);
         for(int group=0;group<4;group++)
         {
             var area=areas[group];var color=group==1?Teal:group==2?Purple:Muted;
-            dc.DrawRoundedRectangle(group==destination?.group?Color("#243B47"):Color("#17212B"),new Pen(group==destination?.group?color:Color("#2C3948"),1),area,6,6);
+            dc.DrawRoundedRectangle(group==destination?.group?Color("#40382D"):Color("#242320"),new Pen(group==destination?.group?color:Color("#45423C"),1),area,6,6);
         }
-        var wire=new Pen(Color("#526578"),2);
+        var wire=new Pen(Color("#68645C"),2);
         dc.DrawLine(wire,new Point(16,mid),new Point(split,mid));dc.DrawLine(wire,new Point(split,top),new Point(split,bottom));
         dc.DrawLine(new Pen(Teal,2),new Point(split,top),new Point(merge,top));dc.DrawLine(new Pen(Purple,2),new Point(split,bottom),new Point(merge,bottom));
         dc.DrawLine(wire,new Point(merge,top),new Point(merge,bottom));dc.DrawLine(wire,new Point(merge,mid),new Point(Width-16,mid));
@@ -206,12 +206,12 @@ internal sealed class ParallelChainRibbon:Canvas
         for(int group=0;group<4;group++)
         {
             var area=areas[group];var color=group==1?Teal:group==2?Purple:Muted;
-            if(group is 1 or 2)Label(dc,group==1?"A":"B",area.X-5,area.Y+48,color);
-            if(groups[group].Length==0)Label(dc,EditorWindow.ChainDropHint,area.X+7,area.Y+50,Muted,9,Math.Max(10,area.Width-14));
+            if(group is 1 or 2)Label(dc,group==1?"A":"B",area.X-5,area.Y+38,color);
+            if(groups[group].Length==0)Label(dc,EditorWindow.ChainDropHint,area.X+7,area.Y+40,Muted,9,Math.Max(10,area.Width-14));
         }
         if(dragged.HasValue&&preview!=null)
         {
-            var rect=TileBounds(dragged.Value);dc.DrawRoundedRectangle(Color("#29454B"),new Pen(Teal,2){DashStyle=DashStyles.Dash},rect,5,5);
+            var rect=TileBounds(dragged.Value);dc.DrawRoundedRectangle(Color("#4F4331"),new Pen(Teal,2){DashStyle=DashStyles.Dash},rect,5,5);
             Label(dc,PresetDocument.Modules[dragged.Value],rect.X+5,rect.Y+44,Teal);
         }
     }
@@ -235,10 +235,10 @@ public sealed partial class EditorWindow
             var block=new StackPanel{Tag=$"parallel-module-{module}"};
             var bypass=new CheckBox{Style=(Style)Resources["ChainToggle"],Content=EffectLabel(doc,module),FontSize=10,IsChecked=algorithm?.IsNone==true?false:effect.Enabled,IsEnabled=algorithm?.IsNone!=true,Margin=new Thickness(2,0,0,3)};
             bypass.Click+=(_,_)=>Guard(()=>Edit(d=>{var e=d.GetEffect(module);d.SetEffect(module,bypass.IsChecked==true,e.Parameters);}));block.Children.Add(bypass);
-            var icon=ChainVisual(doc,module,50);
+            var icon=ChainVisual(doc,module,36);
             if(icon!=null){icon.HorizontalAlignment=HorizontalAlignment.Center;icon.Margin=new Thickness(0);}
-            var button=new Button{Content=icon,Height=57,Margin=new Thickness(0),Padding=new Thickness(2),Background=module==selectedModule?Brush("#1A4B4E"):Brush("#151E28"),ToolTip=$"{EffectLabel(doc,module)} · {algorithm?.Name}"};
-            button.Click+=(_,_)=>{selectedModule=module;algorithmFilter="";Render();tabs.SelectedIndex=0;};block.Children.Add(button);
+            var button=new Button{Content=icon,Height=42,Margin=new Thickness(0),Padding=new Thickness(2),Background=module==selectedModule?Brush("#4A3C2B"):Brush("#272725"),ToolTip=$"{EffectLabel(doc,module)} · {algorithm?.Name}"};
+            button.Click+=(_,_)=>{selectedModule=module;algorithmFilter="";Render();tabs.SelectedIndex=0;if(rigInspector!=null)rigInspector.SelectedIndex=0;};block.Children.Add(button);
             var model=new FrameworkElementFactory(typeof(TextBlock));model.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Name"));model.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);
             var choice=new ComboBox{Tag=$"chain-model-{module}",ItemsSource=catalog.ForEffect(module,effect.Code),ItemTemplate=new DataTemplate{VisualTree=model},SelectedValuePath=nameof(AlgorithmInfo.Code),SelectedValue=effect.Code,Margin=new Thickness(0,3,0,0),MinHeight=26,ToolTip=algorithm?.Name};
             choice.SelectionChanged+=(_,_)=>

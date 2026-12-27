@@ -40,3 +40,13 @@ Manual Windows checks: turn on with USB disconnected; confirm four rigs appear,
 switch rigs, edit knobs, bypass and drag blocks, undo/redo, save/export, check
 the demo badge, switch off and on again, restart, and check TONE3000 offline.
 The normal hardware connection behavior resumes only with Demo Mode off.
+
+## Phase 2 — compact workspace and neutral hardware styling
+
+- Effect parameters now occupy a fitted grid, without the outer vertical scrollbar. Column count adapts to the available width and height; artwork is a compact header thumbnail. All existing parameter handlers are retained.
+- Compact signal path fits ordinary 1080+ logical-pixel windows, including smaller routing gaps and shorter A/B ribbon. Unusually constrained widths retain horizontal scroll as a safety fallback.
+- Warm neutral graphite, subtle brass accents, flatter controls and proportional rotary knob graphics; neutral scrollbars for long lists.
+- Clear preset/model search, Escape clears search, Ctrl+F finds presets, Ctrl+Z/Y undo/redo, Ctrl+S saves the active rig (exports local files), Ctrl+Shift+S exports. Text field undo remains native.
+- Existing bundled artwork reused; no new image license dependency.
+
+Windows checks: demo and imported presets with 4, 8 and 15 parameters; minimize/maximize, 1080/1380 logical widths and scaling; knob mouse/keyboard, direct number entry, switches, model dropdown, block drag and bypass; patch tab; TONE3000 browser. A/B routing geometry and real hardware should be checked when available.

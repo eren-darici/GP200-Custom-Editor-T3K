@@ -56,7 +56,7 @@ public sealed class LibraryEntry:System.ComponentModel.INotifyPropertyChanged
 
 public sealed partial class EditorWindow:Window
 {
-    static readonly Brush BackgroundBrush=Brush("#10151C"),PanelBrush=Brush("#19212C"),TextBrush=Brush("#EAF0F7"),Muted=Brush("#91A1B4"),Accent=Brush("#70E0BA");
+    static readonly Brush BackgroundBrush=Brush("#171716"),PanelBrush=Brush("#222220"),TextBrush=Brush("#EDECE8"),Muted=Brush("#A5A39D"),Accent=Brush("#C6A16B");
     Catalog catalog=>current?.SceneFile?.Catalog??current?.PresetCatalog??CatalogRuntime.Current;
     readonly List<LibraryEntry> entries=[];
     readonly ListBox library=new();
@@ -102,6 +102,7 @@ public sealed partial class EditorWindow:Window
         Resources.Add(typeof(TabItem),TabStyle());
         var root=BuildModernShell();
         Content=root;
+        PreviewKeyDown+=RigShortcuts;
         void ApplyScale(double scale){root.LayoutTransform=new ScaleTransform(scale,scale);Width=Math.Min(1380*scale,SystemParameters.WorkArea.Width);Height=Math.Min(930*scale,SystemParameters.WorkArea.Height);}
         applyInterfaceScale=ApplyScale;
         ApplyScale(AppPreferences.Load().ScalePercent/100.0);
@@ -320,8 +321,8 @@ public sealed partial class EditorWindow:Window
         if(current==liveEntry&&live!=null&&MissingFx(current,catalog) is {Length:>0} slots)
             subtitle.Text+=UiText.Language=="es"?$"  ·  Falta FX Lab en {slots}":$"  ·  Missing FX Lab in {slots}";
         chain.Children.Clear();
-        double available=details.ActualWidth>0?details.ActualWidth:Width-410;
-        double blockWidth=Math.Max(84,(available-12*22-48)/11);
+        double available=rigChainViewport is {ActualWidth:>0} viewport?viewport.ActualWidth:Math.Max(780,details.ActualWidth-36);
+        double blockWidth=Math.Max(56,(available-12*16-4)/11);
         int chainPosition=0;
         bool parallel=catalog.IsMx42&&ChainRouting.Enabled(doc.FxLoopMode);
         if(parallel)chain.Children.Add(BuildParallelChain(doc,available));
@@ -331,10 +332,10 @@ public sealed partial class EditorWindow:Window
             if(module>=11){chain.Children.Add(Text(UiText.T($"Módulo {module}")));continue;}
             var effect=doc.GetEffect(module);var algorithm=catalog.Find(module,effect.Code);
             var color=RigBlockColor(module);var text=new StackPanel();
-            text.Children.Add(new Border{Height=3,Background=effect.Enabled?color:Muted,CornerRadius=new CornerRadius(2),Margin=new Thickness(4,0,4,6)});
-            var icon=ChainVisual(doc,module,76);
+            text.Children.Add(new Border{Height=3,Background=effect.Enabled?color:Muted,CornerRadius=new CornerRadius(2),Margin=new Thickness(3,0,3,3)});
+            var icon=ChainVisual(doc,module,48);
             if(icon!=null){icon.HorizontalAlignment=HorizontalAlignment.Stretch;icon.Width=blockWidth-10;icon.Margin=new Thickness(0);icon.Opacity=effect.Enabled?1:0.48;text.Children.Add(icon);}else text.Children.Add(Text(EffectLabel(doc,module),12,FontWeights.Bold,effect.Enabled?Accent:Muted));
-            var button=new Button{Content=text,Width=blockWidth,Height=102,Margin=new Thickness(0),Background=module==selectedModule?Brush("#493923"):Brush("#18222B"),Padding=new Thickness(2)};
+            var button=new Button{Content=text,Width=blockWidth,Height=66,Margin=new Thickness(0),Background=module==selectedModule?Brush("#4A3C2B"):Brush("#272725"),BorderBrush=module==selectedModule?Accent:Brush("#44423E"),Padding=new Thickness(2)};
             button.ToolTip=UiText.T($"{EffectLabel(doc,module)} · {algorithm?.Name}\nArrastra el bloque a otra posición.");
             button.AllowDrop=true;Point? dragStart=null;
             button.LostMouseCapture+=(_,_)=>dragStart=null;
@@ -349,20 +350,21 @@ public sealed partial class EditorWindow:Window
             };
             int blockPosition=chainPosition-1;
             ConfigureChainDrop(button,args=>blockPosition+(args.GetPosition(button).X>button.ActualWidth/2?1:0));
-            button.Click+=(_,_)=>{selectedModule=module;algorithmFilter="";Render();tabs.SelectedIndex=0;};
-            var block=new StackPanel{Tag=$"chain-module-{module}",Width=blockWidth,VerticalAlignment=VerticalAlignment.Center};var bypass=new CheckBox{Style=(Style)Resources["ChainToggle"],Content=EffectLabel(doc,module),IsChecked=algorithm?.IsNone==true?false:effect.Enabled,IsEnabled=algorithm?.IsNone!=true,Foreground=TextBrush,Margin=new Thickness(5,2,0,5)};
+            button.Click+=(_,_)=>{selectedModule=module;algorithmFilter="";Render();tabs.SelectedIndex=0;if(rigInspector!=null)rigInspector.SelectedIndex=0;};
+            var block=new StackPanel{Tag=$"chain-module-{module}",Width=blockWidth,VerticalAlignment=VerticalAlignment.Center};var bypass=new CheckBox{Style=(Style)Resources["ChainToggle"],Content=EffectLabel(doc,module),IsChecked=algorithm?.IsNone==true?false:effect.Enabled,IsEnabled=algorithm?.IsNone!=true,Foreground=TextBrush,Margin=new Thickness(2,1,0,3)};
             if(catalog.IsMx42&&ChainRouting.Enabled(doc.FxLoopMode)){string group=blockPosition<doc.RoutingRaw[0]?"IN":blockPosition<ChainRouting.Boundary(doc)?"A":blockPosition<doc.RoutingRaw[1]?"B":"OUT";block.Children.Add(Text(group,10,FontWeights.Bold,group=="A"?Accent:group=="B"?Brush("#BD9EFF"):Muted));}
             bypass.Click+=(_,_)=>Guard(()=>Edit(d=>{var e=d.GetEffect(module);d.SetEffect(module,bypass.IsChecked==true,e.Parameters);}));block.Children.Add(bypass);block.Children.Add(button);
             var modelText=new FrameworkElementFactory(typeof(TextBlock));
             modelText.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Name"));
-            modelText.SetValue(TextBlock.TextWrappingProperty,TextWrapping.Wrap);
-            var choices=new ComboBox{Tag=$"chain-model-{module}",ItemsSource=catalog.ForEffect(module,effect.Code),ItemTemplate=new DataTemplate{VisualTree=modelText},SelectedValuePath=nameof(AlgorithmInfo.Code),SelectedValue=effect.Code,Width=blockWidth,MinHeight=38,Margin=new Thickness(0,5,0,0),ToolTip=algorithm?.Name};
+            modelText.SetValue(TextBlock.TextWrappingProperty,TextWrapping.NoWrap);
+            modelText.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);
+            var choices=new ComboBox{Tag=$"chain-model-{module}",ItemsSource=catalog.ForEffect(module,effect.Code),ItemTemplate=new DataTemplate{VisualTree=modelText},SelectedValuePath=nameof(AlgorithmInfo.Code),SelectedValue=effect.Code,Width=blockWidth,MinHeight=26,Margin=new Thickness(0,3,0,0),ToolTip=algorithm?.Name};
             choices.SelectionChanged+=(_,_)=>{if(ReferenceEquals(block.Parent,chain)&&choices.SelectedItem is AlgorithmInfo choice&&current!=null){selectedModule=module;algorithmFilter="";var editable=current==liveEntry&&desiredLive!=null?desiredLive:current.Document;if(editable.GetEffect(module).Code!=choice.Code)Guard(()=>Edit(d=>d.SetAlgorithm(module,choice)));if(!sliderGesture)Render();else renderQueued=true;}};block.Children.Add(choices);chain.Children.Add(block);
         }
         if(!parallel)AddGap(chainPosition);
         void AddGap(int position)
         {
-            var gap=new StackPanel{Tag=$"chain-gap-{position}",MinWidth=22,MinHeight=96,VerticalAlignment=VerticalAlignment.Center,Background=Brushes.Transparent,AllowDrop=true};
+            var gap=new StackPanel{Tag=$"chain-gap-{position}",MinWidth=0,MinHeight=74,VerticalAlignment=VerticalAlignment.Center,Background=Brushes.Transparent,AllowDrop=true};
             foreach(bool returnNode in new[]{false,true})
                 if(doc.RoutingRaw[returnNode?1:0]==position)
                 {
@@ -374,9 +376,10 @@ public sealed partial class EditorWindow:Window
                 var split=new Border{Tag="chain-split",Width=18,Height=22,CornerRadius=new CornerRadius(5),Background=Brush("#137F77"),Cursor=System.Windows.Input.Cursors.SizeAll,Child=new TextBlock{Text="◆",Foreground=TextBrush,HorizontalAlignment=HorizontalAlignment.Center},ToolTip="Split A/B · drag between Send and Return"};Point start=default;
                 split.PreviewMouseLeftButtonDown+=(_,e)=>start=e.GetPosition(split);split.MouseMove+=(_,e)=>{if(e.LeftButton==System.Windows.Input.MouseButtonState.Pressed&&(e.GetPosition(split)-start).Length>5)StartChainDrag(split,new DataObject("GP200.Split",true));};gap.Children.Add(split);
             }
-            if(gap.Children.Count==0)gap.Children.Add(new Border{Height=2,Width=22,Background=Brush("#51606D"),CornerRadius=new CornerRadius(1),Margin=new Thickness(0,47,0,0)});
+            if(gap.Children.Count==0)gap.Children.Add(new Border{Height=2,HorizontalAlignment=HorizontalAlignment.Stretch,Background=Brush("#66625A"),CornerRadius=new CornerRadius(1),Margin=new Thickness(0,35,0,0)});
             ConfigureChainDrop(gap,_=>position);chain.Children.Add(gap);
         }
+        ResizeChain(available);
         UpdateModernConnection();
         tabs.Items.Clear();AddTab(UiText.T("Bloque"),EffectPanel());
         tabs.SelectedIndex=tab>=0&&tab<tabs.Items.Count?tab:0;
@@ -385,11 +388,11 @@ public sealed partial class EditorWindow:Window
     }
     static Brush RigBlockColor(int module)=>Brush(module switch
     {
-        0=>"#59C3AC",1=>"#9A85E8",2=>"#E3A05C",3=>"#D96C58",4=>"#DBBA71",
-        5=>"#6DB6DB",6=>"#A2C16D",7=>"#A58BDD",8=>"#6BB6DE",9=>"#67C1C2",
-        _=>"#B0B9C3"
+        0=>"#8D9C7E",1=>"#8D9C7E",2=>"#B77E67",3=>"#BB9963",4=>"#90958A",
+        5=>"#BB9963",6=>"#8D9C7E",7=>"#8586A0",8=>"#708E9D",9=>"#708E9D",
+        _=>"#98978F"
     });
-    void AddTab(string title,UIElement content)=>tabs.Items.Add(new TabItem{Header=UiText.T(title),Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=content,Padding=new Thickness(16)}});
+    void AddTab(string title,UIElement content)=>tabs.Items.Add(new TabItem{Header=UiText.T(title),Content=new Border{Child=content,Padding=new Thickness(10)}});
     StackPanel Section(string title,string description)
     {
         var p=new StackPanel();p.Children.Add(Text(title,22,FontWeights.SemiBold));var descriptionLabel=Text(description,13,FontWeights.Normal,Muted);descriptionLabel.Margin=new Thickness(0,7,0,22);p.Children.Add(descriptionLabel);return p;
@@ -441,32 +444,45 @@ public sealed partial class EditorWindow:Window
     UIElement EffectPanel()
     {
         var effect=current!.Document.GetEffect(selectedModule);var algorithm=catalog.Find(selectedModule,effect.Code);
-        var p=new StackPanel();
-        var heading=Text($"{EffectLabel(current.Document,selectedModule)} / {algorithm?.Name??UiText.T("Algoritmo desconocido")}",21,FontWeights.SemiBold);
-        if(algorithm?.IsFxLab==true)
+        // The effect inspector occupies the available viewport, rather than
+        // placing a large image above a scrolling stack of controls.
+        var p=new Grid();p.RowDefinitions.Add(new(){Height=GridLength.Auto});p.RowDefinitions.Add(new());
+        var header=new Grid{Margin=new Thickness(2,0,2,5)};
+        header.ColumnDefinitions.Add(new());header.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        var identity=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,0)};
+        var category=Text(EffectLabel(current.Document,selectedModule)+(algorithm?.IsFxLab==true?"  /  FX LAB":""),11,FontWeights.SemiBold,Muted);
+        identity.Children.Add(category);
+        var heading=Text(algorithm?.Name??UiText.T("Algoritmo desconocido"),20,FontWeights.SemiBold);
+        heading.TextWrapping=TextWrapping.NoWrap;heading.TextTrimming=TextTrimming.CharacterEllipsis;heading.ToolTip=heading.Text;identity.Children.Add(heading);
+        if(catalog.IsMx42&&algorithm?.ParametersKnown!=true)identity.Children.Add(Text("Parameter metadata unavailable. Check Device profile or installed FX Lab.",11,FontWeights.Normal,Muted));
+        if(algorithm?.IsNone==true)identity.Children.Add(Text("Choose a model to add this block.",11,FontWeights.Normal,Muted));
+        header.Children.Add(identity);
+        Image? artwork=algorithm?.IsNone==true?ChainVisual(current.Document,selectedModule,90):algorithm!=null?EffectArtwork.Load(EffectArtwork.EffectPath(algorithm),110):null;
+        if(artwork!=null)
         {
-            var titleRow=new DockPanel();
-            var badge=Text("FX LAB",10,FontWeights.SemiBold,Accent);
-            badge.VerticalAlignment=VerticalAlignment.Center;badge.Margin=new Thickness(8,0,0,0);
-            DockPanel.SetDock(badge,Dock.Right);titleRow.Children.Add(badge);
-            heading.TextWrapping=TextWrapping.Wrap;titleRow.Children.Add(heading);p.Children.Add(titleRow);
+            artwork.Width=112;artwork.Height=54;artwork.Stretch=Stretch.Uniform;artwork.HorizontalAlignment=HorizontalAlignment.Right;artwork.Margin=new Thickness(0);
+            artwork.ToolTip=algorithm?.Name;Grid.SetColumn(artwork,1);header.Children.Add(artwork);
         }
-        else p.Children.Add(heading);
-        if(catalog.IsMx42&&algorithm?.ParametersKnown!=true)p.Children.Add(Text(effect.Code>>24==0xeb?
-            (UiText.Language=="es"?"FX Lab · Conecta la pedalera con la misma versión del efecto instalada para editarlo.":"FX Lab · Connect the pedal with the matching effect installed to edit this block."):
-            "Custom: import matching parameter metadata in Settings > Device profile.",12,FontWeights.Normal,Muted));
-        if(algorithm?.IsNone==true)
-        {
-            var empty=ChainVisual(current.Document,selectedModule,120);empty.Margin=new Thickness(0,18,0,18);p.Children.Add(empty);
-            p.Children.Add(Text("Choose a family and effect to add this block.",12,FontWeights.Normal,Muted));
-        }
-        else if(algorithm!=null&&EffectArtwork.Load(EffectArtwork.EffectPath(algorithm),190) is Image artwork)
-        {
-            artwork.Width=double.NaN;artwork.MaxWidth=330;artwork.Height=155;artwork.Stretch=Stretch.Uniform;artwork.HorizontalAlignment=HorizontalAlignment.Center;artwork.Margin=new Thickness(0,12,0,14);artwork.ToolTip=algorithm.Name;p.Children.Add(artwork);
-        }
+        p.Children.Add(header);
         int module=selectedModule;
-        var inputs=new TextBox[15];var visible=new System.Windows.Controls.Primitives.UniformGrid{Columns=4};
-        visible.SizeChanged+=(_,e)=>visible.Columns=e.NewSize.Width<240?1:e.NewSize.Width<360?2:e.NewSize.Width<540?3:4;
+        var inputs=new TextBox[15];
+        var parameterHost=new Grid{Margin=new Thickness(0,2,0,0)};
+        var visible=new System.Windows.Controls.Primitives.UniformGrid{Columns=4,VerticalAlignment=VerticalAlignment.Top};parameterHost.Children.Add(visible);
+        void FitParameters()
+        {
+            int count=visible.Children.Count;
+            if(count==0||parameterHost.ActualWidth<=0||parameterHost.ActualHeight<=0)return;
+            int widthLimit=Math.Clamp((int)(parameterHost.ActualWidth/68),1,8);
+            int columns=Math.Clamp((int)(parameterHost.ActualWidth/112),1,Math.Min(count,widthLimit));
+            int wantedRows=Math.Max(1,(int)(parameterHost.ActualHeight/85));
+            columns=Math.Clamp(Math.Max(columns,(count+wantedRows-1)/wantedRows),1,Math.Min(count,widthLimit));
+            if(visible.Columns!=columns)visible.Columns=columns;
+            int rows=(count+columns-1)/columns;
+            double height=Math.Min(parameterHost.ActualHeight,rows*100.0);
+            if(visible.Height!=height)visible.Height=height;
+        }
+        parameterHost.SizeChanged+=(_,_)=>FitParameters();
+        parameterHost.Loaded+=(_,_)=>FitParameters();
         // Render in display order while indexing values and edits by physical word.
         foreach(int i in algorithm is {FamilyId:11,Parameters.Count:5} or {IsPeq:true} or {FamilyId:8,Ordinal:8,IsNone:false}
             ? algorithm.Parameters.Select(p=>p.Slot).Union(Enumerable.Range(0,15))
@@ -475,8 +491,9 @@ public sealed partial class EditorWindow:Window
             var parameter=algorithm?.Parameters.FirstOrDefault(x=>x.Slot==i);
             inputs[i]=new TextBox{Text=parameter?.EditText(effect.Parameters[i])??effect.Parameters[i].ToString("R",CultureInfo.InvariantCulture),Tag=$"parameter-{i}",ToolTip=parameter==null?UiText.T("Parámetro conservado sin etiqueta"):UiText.T($"{parameter.Kind} · rango visual: {parameter.Range} {parameter.Unit}")};
             if(parameter==null)continue; // Preserve unknown values in the document without exposing internal controls.
-            var card=new StackPanel{Margin=new Thickness(4,0,4,9),IsEnabled=!(catalog.IsMx42&&current==liveEntry&&live!=null&&module==10&&i==12&&!Mx42Integration.Supports(Mx42Capability.SlotElevenParameter12))};
-            var label=Text(parameter.Name,12);label.TextAlignment=TextAlignment.Center;label.Margin=new Thickness(0,0,0,2);card.Children.Add(label);
+            var card=new Grid{Margin=new Thickness(3,2,3,3),IsEnabled=!(catalog.IsMx42&&current==liveEntry&&live!=null&&module==10&&i==12&&!Mx42Integration.Supports(Mx42Capability.SlotElevenParameter12))};
+            card.RowDefinitions.Add(new(){Height=GridLength.Auto});card.RowDefinitions.Add(new());card.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            var label=Text(parameter.Name,11,FontWeights.Normal,TextBrush);label.TextAlignment=TextAlignment.Center;label.TextWrapping=TextWrapping.NoWrap;label.TextTrimming=TextTrimming.CharacterEllipsis;label.ToolTip=parameter.Name;label.Margin=new Thickness(0,0,0,1);card.Children.Add(label);
             int slot=i;
             card.ToolTip=card.IsEnabled?"Double-click to restore the default value.":"MX42 legacy USB receiver reserves this word in slot 11. Read-only control.";
             card.PreviewMouseLeftButtonDown+=(_,args)=>
@@ -492,12 +509,12 @@ public sealed partial class EditorWindow:Window
             };
             if(parameter.Kind=="Switch")
             {
-                var toggle=new CheckBox{Content=parameter.Name,IsChecked=effect.Parameters[i]>0,Foreground=TextBrush,Margin=new Thickness(0,6,0,8)};
+                var toggle=new CheckBox{Content=effect.Parameters[i]>0?"On":"Off",Style=(Style)FindResource("ChainToggle"),IsChecked=effect.Parameters[i]>0,Foreground=TextBrush,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};Grid.SetRow(toggle,1);
                 toggle.Click+=(_,_)=>Guard(()=>Edit(d=>d.SetParameter(module,slot,toggle.IsChecked==true?1:0,catalog)));card.Children.Add(toggle);
             }
             else if(parameter.Kind=="Combox"&&parameter.Menus.Count>0)
             {
-                var menu=new ComboBox{ItemsSource=parameter.Menus,DisplayMemberPath="Name",SelectedItem=parameter.Menus.FirstOrDefault(m=>m.Value==effect.Parameters[slot]),Margin=new Thickness(0,4,0,8)};
+                var menu=new ComboBox{ItemsSource=parameter.Menus,DisplayMemberPath="Name",SelectedItem=parameter.Menus.FirstOrDefault(m=>m.Value==effect.Parameters[slot]),Margin=new Thickness(1,0,1,0),VerticalAlignment=VerticalAlignment.Center};Grid.SetRow(menu,1);
                 menu.SelectionChanged+=(_,_)=>{if(menu.SelectedItem is ParameterMenu choice)Guard(()=>Edit(d=>d.SetParameter(module,slot,choice.Value,catalog)));};card.Children.Add(menu);
                 if(algorithm is {FamilyId:8}&&algorithm.StereoSlot==slot)
                 {
@@ -514,23 +531,23 @@ public sealed partial class EditorWindow:Window
                 if(float.IsFinite(effect.Parameters[i])&&high>low&&effect.Parameters[i]>=low&&effect.Parameters[i]<=high)
                 {
                     double step=parameter.Bind>=0&&parameter.Bind<15&&effect.Parameters[parameter.Bind]>0?1:Math.Max(parameter.Number("step",1),.0001f);
-                    var slider=new RotaryKnob{Tag=$"knob-{module}-{slot}",Minimum=low,Maximum=high,Value=effect.Parameters[i],TickFrequency=step,PeqWord=parameter.IsPeq?slot:null,IsSnapToTickEnabled=true,Margin=new Thickness(0,0,0,1),HorizontalAlignment=HorizontalAlignment.Center,ToolTip=parameter.Name+" · "+UiText.T("Arrastra verticalmente o usa la rueda; también puedes escribir el valor.")};
+                    var slider=new RotaryKnob{Tag=$"knob-{module}-{slot}",Minimum=low,Maximum=high,Value=effect.Parameters[i],TickFrequency=step,PeqWord=parameter.IsPeq?slot:null,IsSnapToTickEnabled=true,Margin=new Thickness(0),Width=double.NaN,Height=double.NaN,MaxWidth=66,MaxHeight=66,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch,ToolTip=parameter.Name+" · "+UiText.T("Arrastra verticalmente o usa la rueda; también puedes escribir el valor.")};
                     slider.ValueChanged+=(_,args)=>inputs[slot].Text=parameter.EditText((float)args.NewValue);
-                    AddDelayedSlider(slider,value=>Edit(d=>d.SetParameter(module,slot,(float)value,catalog)));card.Children.Add(slider);
+                    AddDelayedSlider(slider,value=>Edit(d=>d.SetParameter(module,slot,(float)value,catalog)));Grid.SetRow(slider,1);card.Children.Add(slider);
                 }
             }
-            inputs[i].Width=56;inputs[i].Height=25;inputs[i].Padding=new Thickness(4,2,4,2);inputs[i].FontSize=11;inputs[i].VerticalContentAlignment=VerticalAlignment.Center;inputs[i].HorizontalAlignment=HorizontalAlignment.Center;inputs[i].TextAlignment=TextAlignment.Center;
+            inputs[i].Width=double.NaN;inputs[i].MaxWidth=76;inputs[i].MinWidth=42;inputs[i].Height=22;inputs[i].Padding=new Thickness(3,1,3,1);inputs[i].FontSize=11;inputs[i].VerticalContentAlignment=VerticalAlignment.Center;inputs[i].HorizontalAlignment=HorizontalAlignment.Center;inputs[i].TextAlignment=TextAlignment.Center;
             AutoText(inputs[i],()=>Edit(d=>{
                 string text=inputs[slot].Text.Trim();
                 if(parameter.IsPeq&&text==parameter.EditText(effect.Parameters[slot]))return;
                 float value=parameter.IsPeq&&slot is 0 or 13&&text.Equals("OFF",StringComparison.OrdinalIgnoreCase)
                     ?(slot==0?19:20001):ParseNumber(text);
                 d.SetParameter(module,slot,value,catalog);
-            }));card.Children.Add(inputs[i]);
+            }));Grid.SetRow(inputs[i],2);card.Children.Add(inputs[i]);
             if(!parameter.IsPeq)inputs[i].KeyDown+=(_,args)=>{if(args.Key==System.Windows.Input.Key.Enter)Guard(()=>Edit(d=>d.SetParameter(module,slot,ParseNumber(inputs[slot].Text),catalog)));};
             visible.Children.Add(card);
         }
-        p.Children.Add(visible);
+        Grid.SetRow(parameterHost,1);p.Children.Add(parameterHost);
         var applyParameters=Button(UiText.T("Aplicar parámetros"),()=>{var values=inputs.Select(x=>ParseNumber(x.Text)).ToArray();Edit(d=>d.SetEffect(selectedModule,d.GetEffect(selectedModule).Enabled,values));});applyParameters.Tag="apply-parameters";applyParameters.Visibility=Visibility.Collapsed;p.Children.Add(applyParameters);
         return p;
     }

@@ -60,17 +60,23 @@ public sealed partial class EditorWindow
     UIElement BuildWorkspaceSidebar()
     {
         var panel=new DockPanel{Background=PanelBrush,LastChildFill=true};
-        var top=new StackPanel{Margin=new Thickness(12)};DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);
+        var top=new StackPanel{Margin=new Thickness(7)};DockPanel.SetDock(top,Dock.Top);panel.Children.Add(top);
         top.Children.Add(Text(UiText.T("PRESETS"),15,FontWeights.SemiBold));top.Children.Add(librarySource);top.Children.Add(bankChoice);
         librarySource.SelectionChanged+=(_,_)=>{if(!updating)RefreshLibrary();};bankChoice.SelectionChanged+=(_,_)=>RefreshLibrary();
-        search.Margin=new Thickness(0,8,0,8);search.ToolTip=UiText.T("Buscar por nombre o posición");search.TextChanged+=(_,_)=>RefreshLibrary();top.Children.Add(search);
+        top.Children.Add(Text("Search presets",10,FontWeights.Normal,Muted));
+        var presetSearch=new DockPanel{Margin=new Thickness(0,3,0,5)};
+        var clearSearch=Button("×",()=>search.Clear());clearSearch.Margin=new Thickness(3,0,0,0);clearSearch.Padding=new Thickness(6,2,6,2);clearSearch.ToolTip="Clear preset search";
+        DockPanel.SetDock(clearSearch,Dock.Right);presetSearch.Children.Add(clearSearch);
+        search.Margin=new Thickness(0);search.ToolTip="Search by name or position (Ctrl+F)";search.TextChanged+=(_,_)=>RefreshLibrary();
+        search.KeyDown+=(_,args)=>{if(args.Key==System.Windows.Input.Key.Escape){search.Clear();args.Handled=true;}};
+        presetSearch.Children.Add(search);top.Children.Add(presetSearch);
         var actions=new WrapPanel();
         actions.Children.Add(Button(UiText.Language=="es"?"Guardar como…":"Save As…",()=>_=SaveDeviceAs()));actions.Children.Add(Button(UiText.T("Importar…"),()=>_=ImportWorkspace()));
         actions.Children.Add(Button(UiText.T("Exportar…"),Export));actions.Children.Add(Button(UiText.T("Recargar"),()=>_=ReloadWorkspace()));top.Children.Add(actions);
         actions.Children.Add(Button(UiText.T("Copiar"),()=>CopyWorkspacePreset(library.SelectedItem as LibraryEntry??current)));
         actions.Children.Add(Button(UiText.T("Pegar…"),()=>_=PasteWorkspacePreset(library.SelectedItem as LibraryEntry??current)));
-        foreach(var action in actions.Children.OfType<Button>()){action.Padding=new Thickness(8,7,8,7);action.Margin=new Thickness(0,0,5,5);action.FontSize=11;}
-        metadataHost.Margin=new Thickness(8);var metadataExpander=new Expander{Header="Preset details",Foreground=TextBrush,Content=metadataHost,Margin=new Thickness(12,6,12,10),IsExpanded=false};DockPanel.SetDock(metadataExpander,Dock.Bottom);panel.Children.Add(metadataExpander);
+        foreach(var action in actions.Children.OfType<Button>()){action.Padding=new Thickness(6,4,6,4);action.Margin=new Thickness(0,0,4,4);action.FontSize=11;}
+        metadataHost.Margin=new Thickness(8);var metadataExpander=new Expander{Header="Preset details",Foreground=TextBrush,Content=metadataHost,Margin=new Thickness(7,3,7,5),IsExpanded=false};DockPanel.SetDock(metadataExpander,Dock.Bottom);panel.Children.Add(metadataExpander);
         library.Background=PanelBrush;library.Foreground=TextBrush;library.BorderThickness=new Thickness(0);library.Padding=new Thickness(8);library.SelectionChanged+=(_,_)=>SelectEntry();
         var presetMenu=DarkContextMenu(this);var copy=new MenuItem{Header=UiText.T("Copiar preset")};var paste=new MenuItem{Header=UiText.T("Pegar preset aquí…")};var rename=new MenuItem{Header=UiText.T("Renombrar")};presetMenu.Items.Add(rename);presetMenu.Items.Add(new Separator());presetMenu.Items.Add(copy);presetMenu.Items.Add(paste);library.ContextMenu=presetMenu;
         library.PreviewMouseRightButtonDown+=(_,e)=>
@@ -201,11 +207,11 @@ public sealed partial class EditorWindow
         if(current==null)return;var doc=current.Document;
         UpdateWorkspaceValues(doc);
         patchOverview.Children.Clear();patchOverview.Children.Add(Text(live?.ExpressionState is { } state?$"EXP 1: {state.InternalLabel}   EXP 2: {state.ExternalLabel}":"EXP 1 / EXP 2",11,FontWeights.Normal,Muted));
-        var quickTitle=Text("Quick Access",12,FontWeights.SemiBold);quickTitle.Margin=new Thickness(0,16,0,10);patchOverview.Children.Add(quickTitle);
+        var quickTitle=Text("Quick Access",11,FontWeights.SemiBold);quickTitle.Margin=new Thickness(0,8,0,4);patchOverview.Children.Add(quickTitle);
         foreach(var assignment in doc.Quick)
         {
             string target=assignment.Module==12?UiText.T("Patch Tempo"):assignment.Module==11?UiText.T("Patch Volume"):assignment.Module==255?"OFF":assignment.Module<11?EffectLabel(doc,assignment.Module)+" · "+(catalog.Find(assignment.Module,doc.GetEffect(assignment.Module).Code)?.Assignment(assignment.Parameter)?.Name??assignment.Parameter.ToString()):"OFF";
-            var line=Text($"{assignment.Slot+1}  {target}",11);line.Margin=new Thickness(0,0,0,8);patchOverview.Children.Add(line);
+            var line=Text($"{assignment.Slot+1}  {target}",11);line.Margin=new Thickness(0,0,0,3);patchOverview.Children.Add(line);
         }
         ScrollViewer? ListScroll(DependencyObject node)
         {
@@ -217,9 +223,12 @@ public sealed partial class EditorWindow
         var previousList=algorithmHost.Children.OfType<ListBox>().FirstOrDefault(l=>Equals(l.Tag,$"algorithm-list-{selectedModule}"));
         double? previousOffset=previousList==null?null:ListScroll(previousList)?.VerticalOffset;
         algorithmHost.Children.Clear();AddMx42FamilySelector(doc);
-        var filter=new TextBox{Text=algorithmFilter,Margin=new Thickness(0,10,0,8),ToolTip=UiText.T("Buscar algoritmo")};algorithmHost.Children.Add(filter);
+        var modelSearch=new DockPanel{Margin=new Thickness(0,4,0,5)};
+        var filter=new TextBox{Text=algorithmFilter,Margin=new Thickness(0),ToolTip="Search effect models"};
+        var clearModel=Button("×",()=>filter.Clear());clearModel.Margin=new Thickness(3,0,0,0);clearModel.Padding=new Thickness(6,2,6,2);clearModel.ToolTip="Clear model search";filter.KeyDown+=(_,args)=>{if(args.Key==System.Windows.Input.Key.Escape){filter.Clear();args.Handled=true;}};
+        DockPanel.SetDock(clearModel,Dock.Right);modelSearch.Children.Add(clearModel);modelSearch.Children.Add(filter);algorithmHost.Children.Add(Text("Search models",10,FontWeights.Normal,Muted));algorithmHost.Children.Add(modelSearch);
         foreach(UIElement header in algorithmHost.Children)DockPanel.SetDock(header,Dock.Top);
-        var list=new ListBox{Tag=$"algorithm-list-{selectedModule}",SelectedValuePath=nameof(AlgorithmInfo.Code),ItemTemplate=(DataTemplate)FindResource("AlgorithmChoice"),Background=PanelBrush,Foreground=TextBrush,BorderThickness=new Thickness(0),MaxHeight=490,VerticalAlignment=VerticalAlignment.Top,FontSize=12};
+        var list=new ListBox{Tag=$"algorithm-list-{selectedModule}",SelectedValuePath=nameof(AlgorithmInfo.Code),ItemTemplate=(DataTemplate)FindResource("AlgorithmChoice"),Background=PanelBrush,Foreground=TextBrush,BorderThickness=new Thickness(0),VerticalAlignment=VerticalAlignment.Stretch,FontSize=12};
         TextSearch.SetTextPath(list,nameof(AlgorithmInfo.Name));
         ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);
         void Fill(){list.ItemsSource=InspectorAlgorithms(doc).Where(a=>a.Name.Contains(filter.Text,StringComparison.OrdinalIgnoreCase)).ToList();list.SelectedValue=doc.GetEffect(selectedModule).Code;}
